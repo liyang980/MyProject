@@ -1,0 +1,9 @@
+.env
+logs/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+data/exports/*.xlsx
+backend/data/exports/*.xlsx

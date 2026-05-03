@@ -1,0 +1,530 @@
+﻿冰箱功能测试点生成器
+AI 开发交付版技术方案（优化版）
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="5018"/><w:gridCol w:w="5018"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1872"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>字段
+<w:tcPr><w:tcW w:type="dxa" w:w="8496"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>说明
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1872"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文档版本
+<w:tcPr><w:tcW w:type="dxa" w:w="8496"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>V1.1 优化版
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1872"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>目标读者
+<w:tcPr><w:tcW w:type="dxa" w:w="8496"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>AI 编程助手 / 全栈开发工程师 / 测试工具开发人员
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1872"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>业务角色
+<w:tcPr><w:tcW w:type="dxa" w:w="8496"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>冰箱整机软件测试工程师
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1872"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>核心目标
+<w:tcPr><w:tcW w:type="dxa" w:w="8496"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>将需求文档自动转化为可编辑、可导出、可执行的冰箱测试点清单
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1872"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>推荐落地
+<w:tcPr><w:tcW w:type="dxa" w:w="8496"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Docker Compose 一键部署；本地可用 pnpm + Python venv 直接运行
+优化说明
+本文档在原 V1.0 合并版基础上重构为“可直接交给 AI/开发助手实现”的开发规格，重点补齐技术路线、工程目录、接口协议、提示词与 JSON Schema、异常兜底、部署运行命令和一期验收口径。
+保留原始需求中的核心目标：解析飞书/PDF/DOCX/TXT，生成四级树形测试点，支持思维导图编辑与 Excel 导出。
+将“大模型调用”抽象为 LLM Provider，支持小米内部模型、OpenAI-Compatible API 或后续替换为 Claude 类模型。
+一期建议先做 Web 单体工具：前端 Vite + React + TypeScript，后端 FastAPI + Python 文档解析，数据库先用 SQLite/文件缓存，降低部署成本。
+飞书解析、Excel 导出、提示词配置、模型参数均通过环境变量或配置文件管理，避免密钥暴露到前端。
+1. 项目定位与一期范围
+1.1 背景
+冰箱整机软件测试涉及米家 APP 插件、显控板 HMI、主控板制冷/化霜/报警逻辑、传感器异常、负载投切以及软硬件联动。测试工程师根据需求文档人工拆分测试点时，容易出现边界值遗漏、APP 联动遗漏、HMI 可观察结果描述不充分等问题。
+本工具面向冰箱测试工程师，将需求文档转换为结构化四级测试点，并通过思维导图方式编辑、筛选、标记状态，最终导出为公司通用 Excel 用例模板。
+1.2 一期目标
+输入：支持本地 DOCX/PDF/TXT 上传；支持飞书文档链接解析（有飞书开放平台凭证时启用）。
+处理：清洗文档文本和表格，注入冰箱领域测试规则，调用 LLM 生成四级树形测试点。
+输出：Web 端展示可交互树图/思维导图，支持节点编辑、状态标记、关键词筛选、复制 Markdown、导出 .xlsx。
+部署：提供 Docker Compose 一键启动；同时提供本地开发运行脚本，方便在内网环境使用。
+1.3 一期不做或降级处理
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="5018"/><w:gridCol w:w="5018"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2880"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>范围项
+<w:tcPr><w:tcW w:type="dxa" w:w="7488"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>处理方式
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2880"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>用户登录/权限系统
+<w:tcPr><w:tcW w:type="dxa" w:w="7488"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>一期不做，默认本地/内网单用户使用。后续可接入 SSO。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2880"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>多人协同编辑
+<w:tcPr><w:tcW w:type="dxa" w:w="7488"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>一期不做，节点状态只保存在浏览器本地或后端临时任务数据。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2880"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>复杂知识库/RAG
+<w:tcPr><w:tcW w:type="dxa" w:w="7488"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>一期不引入向量库。领域知识先通过 system prompt 和配置文件注入。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2880"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>超长文档自动全量分析
+<w:tcPr><w:tcW w:type="dxa" w:w="7488"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>一期优先支持 token 预检 + 分段摘要 + 合并生成；若模型能力不足则提示裁剪。
+2. 推荐技术路线
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>层级
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>推荐技术
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>原因
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>前端
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>React + Vite + TypeScript + Ant Design
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>开发快、组件成熟、适合表单/上传/状态管理。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>导图渲染
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>ECharts Tree（优先）/ Markmap（可选）
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>ECharts Tree 更适合节点状态、右键菜单、搜索高亮；Markmap 更适合 Markdown 预览。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>后端
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Python FastAPI
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文档解析、LLM 调用、Excel 生成生态成熟；接口开发简单。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文档解析
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>python-docx、PyMuPDF、BeautifulSoup/纯文本解析、飞书 OpenAPI
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>保留段落、标题、表格信息，PDF 使用 PyMuPDF 提取文本和表格近似结构。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>LLM 接入
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Provider Adapter + OpenAI-Compatible Chat API
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>屏蔽小米内部模型/Claude 类模型差异，便于替换。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Excel 导出
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>openpyxl
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>可按模板列顺序输出并设置标红、换行、列宽。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>部署
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Docker Compose + .env
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>前后端和静态资源统一启动，便于内网机器部署。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>数据存储
+<w:tcPr><w:tcW w:type="dxa" w:w="3744"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>SQLite 或本地 JSON 文件
+<w:tcPr><w:tcW w:type="dxa" w:w="4896"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>一期用于保存任务缓存和导图草稿，不依赖复杂数据库。
+2.1 总体架构
+用户浏览器
+  ├─ 上传文件 / 输入飞书链接 / 输入自定义提示词
+  ▼
+前端 Web（React）
+  ├─ Token 预估、表单校验、进度展示、取消请求
+  ├─ ECharts Tree 渲染、节点编辑、状态标记、搜索高亮
+  ▼
+后端 API（FastAPI）
+  ├─ 文档解析服务：DOCX / PDF / TXT / 飞书链接
+  ├─ Prompt 组装服务：领域规则 + 输出 Schema + 用户补充要求
+  ├─ LLM Provider：小米内部模型 / OpenAI-Compatible / Claude 类模型
+  ├─ 结果校验服务：JSON Schema 校验、四级结构修复、异常兜底
+  └─ 导出服务：Markdown / mm.md / Excel 用例
+2.2 数据流
+用户上传文档或粘贴飞书链接。
+前端调用 /api/parse，后端提取纯文本、标题层级、表格内容，返回 token 估算和结构化片段。
+前端展示解析预览，用户可输入补充提示词，例如“重点测试开门报警蜂鸣器逻辑”。
+前端调用 /api/generate，后端拼接 system prompt、user prompt 和 JSON Schema 约束，调用 LLM。
+后端校验 LLM 输出：必须是四级树；叶子节点必须包含“测试场景 : 预期结果”。异常时执行一次修复提示词重试。
+前端渲染导图，用户编辑节点、标记状态、搜索筛选。
+用户点击导出，前端将当前 tree_data 和状态传给 /api/export/excel，后端生成 xlsx 并返回下载链接。
+3. 工程目录建议
+fridge-testpoint-generator/
+  ├─ docker-compose.yml
+  ├─ .env.example
+  ├─ README.md
+  ├─ frontend/
+  │   ├─ package.json
+  │   ├─ vite.config.ts
+  │   └─ src/
+  │       ├─ api/                  # parse/generate/export 接口封装
+  │       ├─ components/           # UploadPanel、MindMapTree、NodeEditor
+  │       ├─ pages/                # Home.tsx
+  │       ├─ store/                # Zustand/Redux 状态管理
+  │       ├─ utils/                # token 估算、tree 遍历、搜索高亮
+  │       └─ types/                # TreeNode、ExportRow 类型
+  └─ backend/
+      ├─ pyproject.toml
+      ├─ app/
+      │   ├─ main.py               # FastAPI 入口
+      │   ├─ api/                  # 路由：parse/generate/export
+      │   ├─ core/                 # config、logging、exception
+      │   ├─ parsers/              # docx/pdf/txt/feishu parser
+      │   ├─ llm/                  # provider_adapter、prompt_builder
+      │   ├─ schemas/              # Pydantic 请求/响应模型
+      │   ├─ services/             # tree_validator、excel_exporter
+      │   └─ prompts/
+      │       ├─ system_fridge_test.md
+      │       └─ repair_json.md
+      └─ tests/                    # 单元测试和示例文档
+4. 核心功能规格
+4.1 文档解析模块（P0）
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>输入类型
+<w:tcPr><w:tcW w:type="dxa" w:w="6336"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>处理规则
+<w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>推荐库
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>DOCX
+<w:tcPr><w:tcW w:type="dxa" w:w="6336"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提取段落、标题层级、表格；表格转 Markdown 表格或 TSV 文本。
+<w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>python-docx
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>PDF
+<w:tcPr><w:tcW w:type="dxa" w:w="6336"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提取文本；尽量保留页码和表格行列；扫描件暂不做 OCR。
+<w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>PyMuPDF
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>TXT
+<w:tcPr><w:tcW w:type="dxa" w:w="6336"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>按 UTF-8/GBK 自动探测编码，清洗空行和特殊符号。
+<w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>charset-normalizer
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>飞书链接
+<w:tcPr><w:tcW w:type="dxa" w:w="6336"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>调用飞书 OpenAPI 获取文档 block，保留标题、段落、表格和高亮块。
+<w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>feishu-sdk 或 requests
+解析输出需要统一为 DocumentParseResult，既保留纯文本，也保留结构化片段，便于后续定位 AI 输出来源。
+{
+  "task_id": "uuid",
+  "source_type": "docx | pdf | txt | feishu_url",
+  "text": "清洗后的完整文本",
+  "estimated_tokens": 3500,
+  "sections": [
+    {
+      "title": "开门报警逻辑",
+      "level": 2,
+      "content": "……",
+      "tables": [
+        {
+          "headers": ["参数", "取值", "说明"],
+          "rows": [["报警阈值", "120s", "门开超时"]]
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}
+4.2 Token 预检与长文档策略（P0）
+前端预估：中文字符数 × 1.2；英文按词数 × 1.3；表格按单元格文本累计。
+默认模型窗口 MODEL_CONTEXT_WINDOW=16000，生成前阈值为 80%，即 12800 token。
+超过阈值时不直接失败，优先提示两种方式：自动分段生成 / 用户手动裁剪。若用户选择自动分段，后端按标题分段生成后合并去重。
+如当前内部模型不支持长上下文，配置 LONG_DOC_MODE=block 时直接阻断并提示裁剪。
+# .env 控制
+MODEL_CONTEXT_WINDOW=16000
+TOKEN_BLOCK_THRESHOLD_RATIO=0.8
+LONG_DOC_MODE=chunk   # chunk: 自动分段；block: 超限阻断
+4.3 AI 生成模块（P0）
+生成结果必须满足四级结构：功能模块 > 子功能 > 测试类别 > 测试场景 : 预期结果。为了降低 AI 输出异常，后端必须同时使用 system prompt、JSON Schema、few-shot 示例和结果校验。
+System Prompt 建议放在 backend/app/prompts/system_fridge_test.md，不写死在代码里。
+你是一名资深冰箱嵌入式软件测试专家，熟悉：
+1. 米家 APP 插件交互：状态同步、远程控制、消息推送、场景联动、断网重连；
+2. 显控板 HMI：显示图标、蜂鸣器、氛围灯、按键响应、童锁、故障码；
+3. 制冷系统控制：压缩机启停保护、风机控制、化霜时序、传感器容差；
+4. 用户可感知功能：开门报警、速冷速冻、假日模式、制冰机、变温室；
+5. 异常与边界：传感器故障、断电恢复、通信异常、电压波动、门状态抖动。
+请基于输入需求文档生成冰箱测试点，严格输出 JSON，不要输出解释性文字。
+结构必须为四级：
+功能模块 > 子功能 > 测试类别 > 测试场景 : 预期结果
+硬性规则：
+- 叶子节点必须包含明确触发动作和可观察结果。
+- 禁止“检查功能是否正常”等模糊描述。
+- 文档包含时间阈值时，必须生成边界值：阈值前一秒、阈值点、阈值后一秒。
+- 涉及 APP 与整机联动时，必须包含 APP 状态同步、消息推送、远程控制失败兜底。
+- 涉及 HMI 时，必须包含显示图标、蜂鸣器、灯效或按键反馈。
+- 涉及主控逻辑时，必须包含负载动作、时序限制、异常恢复。
+4.4 生成结果 JSON Schema（P0）
+{
+  "name": "string",
+  "children": [
+    {
+      "name": "功能模块",
+      "children": [
+        {
+          "name": "子功能",
+          "children": [
+            {
+              "name": "测试类别",
+              "children": [
+                {
+                  "name": "测试场景 : 预期结果",
+                  "status": "untested",
+                  "source_ref": "可选，关联原文片段"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+后端校验规则：根节点可以是文档名称；第 1~3 层必须有 children；第 4 层不得再有 children；叶子节点 name 必须包含英文冒号或中文冒号，导出时按最后一个冒号分割。
+4.5 结果修复与兜底（P0）
+首次生成后进行 JSON 解析和四级结构校验。
+如果 JSON 解析失败或层级不对，后端自动调用一次 repair prompt，要求模型只修复格式，不新增内容。
+如果修复仍失败，前端降级展示纯文本列表，并提示“AI 返回格式异常，已为您转为列表视图”。
+所有原始输出 raw_output 需要保留在响应中，方便测试和排查模型问题。
+5. 前端交互规格
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>功能
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>说明
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>实现要求
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>上传/输入区
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文件上传、飞书链接输入、自定义提示词、示例导入。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>支持拖拽上传；限制文件大小；展示解析 token。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>生成过程
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>解析中、生成中、校验中、导出中。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>显示 Loading 文案；AbortController 支持取消。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>导图展示
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>树图展开/收起、缩放、拖动画布。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>优先 ECharts Tree；200 节点内流畅。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>节点编辑
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>双击编辑；右键删除/新增同级/新增子级。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>修改后实时更新内存 tree_data。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>状态标记
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>叶子节点可选未测/通过/失败/阻塞。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>状态随 Excel 导出。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>关键词筛选
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>命中节点高亮，非命中分支折叠。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>祖先路径保持展开。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>导出
+<w:tcPr><w:tcW w:type="dxa" w:w="4320"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>复制 Markdown、下载 .mm.md、导出 Excel。
+<w:tcPr><w:tcW w:type="dxa" w:w="3888"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>导出基于当前编辑后的数据。
+5.1 节点状态枚举
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>状态值
+<w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>显示
+<w:tcPr><w:tcW w:type="dxa" w:w="6048"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>说明
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>untested
+<w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>● 未测
+<w:tcPr><w:tcW w:type="dxa" w:w="6048"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>默认状态
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>passed
+<w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>✅ 通过
+<w:tcPr><w:tcW w:type="dxa" w:w="6048"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>已验证通过
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>failed
+<w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>❌ 失败
+<w:tcPr><w:tcW w:type="dxa" w:w="6048"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>执行失败，建议导出后进入缺陷跟踪
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>blocked
+<w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>⏸️ 阻塞
+<w:tcPr><w:tcW w:type="dxa" w:w="6048"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>环境、样机、需求不明确等原因阻塞
+5.2 示例导入（P1）
+右上角提供“示例”下拉按钮，一期内置至少 3 个冰箱领域模拟需求，点击后自动填充文本输入区并可直接生成。建议示例：
+冷藏门开门报警：阈值 120s，蜂鸣器节奏，APP 推送，关门恢复。
+制冰机翻冰控制：翻冰电机、冷冻门打开中断、化霜期间暂停与补偿。
+速冷速冻模式：APP 开关、显控板图标、压缩机/风机负载策略、到时退出。
+6. 后端 API 设计
+6.1 POST /api/parse
+Request（文件上传使用 multipart/form-data；飞书链接使用 JSON）:
+{
+  "source_type": "feishu_url | text",
+  "content": "https://xxx.feishu.cn/docx/xxx 或纯文本"
+}
+Response:
+{
+  "task_id": "uuid",
+  "text": "提取后的文本",
+  "estimated_tokens": 3500,
+  "sections": [],
+  "warnings": []
+}
+6.2 POST /api/generate
+Request:
+{
+  "task_id": "uuid，可选",
+  "document_text": "解析后的需求文本",
+  "custom_prompt": "重点测试开门报警",
+  "options": {
+    "long_doc_mode": "chunk",
+    "temperature": 0.2
+  }
+}
+Response:
+{
+  "tree_data": { "name": "冰箱功能测试点", "children": [] },
+  "raw_output": "AI 原始输出",
+  "warnings": [],
+  "usage": {
+    "prompt_tokens": 3000,
+    "completion_tokens": 2500
+  }
+}
+6.3 POST /api/export/excel
+Request:
+{
+  "tree_data": { "name": "冰箱功能测试点", "children": [] },
+  "export_options": {
+    "default_priority": "P0 - High",
+    "default_type": "Functionality"
+  }
+}
+Response:
+{
+  "file_name": "fridge_testcases_20260501.xlsx",
+  "download_url": "/api/files/fridge_testcases_20260501.xlsx"
+}
+7. Excel 导出规则
+导出列必须严格按指定顺序输出；没有来源字段时填默认值或空值。叶子节点字符串按最后一个冒号分割，前半段为测试场景，后半段为预期结果。
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>列名
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>来源/规则
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>示例
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Module
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>第 1 层：功能模块
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>冷藏室控制
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Section
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>第 2 层：子功能
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>冷藏门开关检测
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Folder
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>第 3 层：测试类别
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>HMI 交互测试
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Title
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>模块>子功能-测试场景
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>冷藏室控制>冷藏门开关检测-开门超过 2 分钟
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Type
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>默认 Functionality
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Functionality
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Priority
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>默认 P0 - High，可配置
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>P0 - High
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Preconditions
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>由 AI 生成或使用默认前置条件
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>冰箱已上电并绑定 APP
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Steps
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>测试场景拆成动作步骤；不足时放入第 1 步
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>打开冷藏门并保持 120s
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Expected Result
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>冒号后的预期结果
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>蜂鸣器报警且 APP 推送门未关告警
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Execution Estimate hour
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>默认 2.0m，可配置
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>2.0m
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Man-hour Estimate
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>默认 3.0m，可配置
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>3.0m
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2592"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Status
+<w:tcPr><w:tcW w:type="dxa" w:w="4752"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>叶子节点状态
+<w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>未测/通过/失败/阻塞
+无冒号异常：若叶子节点无冒号，则整句写入 Title/Steps，Expected Result 留空，并对该行 Expected Result 单元格填充浅红色，方便人工补充。
+8. 部署与运行
+8.1 环境变量
+# backend
+LLM_PROVIDER=openai_compatible
+LLM_BASE_URL=https://your-internal-llm.example.com/v1
+LLM_API_KEY=replace-me
+LLM_MODEL=fridge-test-assistant
+MODEL_CONTEXT_WINDOW=16000
+LONG_DOC_MODE=chunk
+# feishu，可选
+FEISHU_APP_ID=replace-me
+FEISHU_APP_SECRET=replace-me
+FEISHU_ENABLE=false
+# app
+BACKEND_PORT=8000
+FRONTEND_PORT=5173
+DATA_DIR=./data
+8.2 Docker Compose 一键启动
+# 1. 复制环境变量
+cp .env.example .env
+# 2. 修改 .env 中的模型地址、API Key、飞书凭证
+# 3. 启动
+docker compose up -d --build
+# 4. 访问
+http://localhost:5173
+docker-compose.yml 示例：
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+  frontend:
+    build: ./frontend
+    env_file: .env
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
+8.3 本地开发运行
+# 后端
+cd backend
+python -m venv .venv
+source .venv/bin/activate     # Windows 使用 .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+# 前端
+cd frontend
+pnpm install
+pnpm dev --host 0.0.0.0 --port 5173
+8.4 README 必须包含的内容
+工具用途和适用场景。
+模型接口如何配置。
+飞书解析如何启用；没有飞书凭证时如何用文件上传替代。
+Docker Compose 启动步骤。
+本地开发启动步骤。
+常见问题：模型返回格式异常、token 超限、PDF 提取乱码、Excel 无法打开等。
+9. 错误处理与日志
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="5018"/><w:gridCol w:w="5018"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>异常
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>处理方式
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文件解析失败
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提示文件格式不支持或内容为空；保留后端错误日志。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>飞书鉴权失败
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提示检查 FEISHU_APP_ID/SECRET 或文档权限。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Token 超限
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提示裁剪文档或启用自动分段生成。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>LLM 调用超时
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提示稍后重试；前端允许取消；后端记录 request_id。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>JSON 格式错误
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>自动修复一次；失败后列表兜底展示。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3024"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Excel 导出失败
+<w:tcPr><w:tcW w:type="dxa" w:w="7344"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>提示具体列/节点异常；返回可定位的 node path。
+日志要求：后端日志需要记录 task_id、source_type、estimated_tokens、provider、model、耗时、是否触发修复、是否导出成功；不得记录完整 API Key。
+10. 验收标准
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="5018"/><w:gridCol w:w="5018"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>验收项
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>通过标准
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文档解析
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>上传 DOCX/PDF/TXT 或输入飞书链接后，能提取文本和表格；表格内容不丢关键参数。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>生成结构
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>AI 输出严格为四级树；叶子节点包含触发动作和预期结果。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>领域覆盖
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>涉及 APP、HMI、主控时分别生成状态同步/推送、显示/蜂鸣器/灯效、负载/时序/异常恢复测试点。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>边界值
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>文档含时间阈值时生成前一秒、阈值点、后一秒测试点。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>编辑交互
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>支持双击编辑、右键新增/删除、叶子状态切换。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>搜索筛选
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>关键词命中节点高亮，祖先路径展开，非命中分支折叠。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>导出 Excel
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>列顺序正确；场景和预期结果按最后一个冒号拆分；状态随导出保留。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>部署运行
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>执行 docker compose up -d --build 后可访问前端并完成一次示例生成。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2304"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>容错
+<w:tcPr><w:tcW w:type="dxa" w:w="8064"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>模型返回异常格式时能修复或降级列表展示，不白屏。
+11. 建议开发任务拆分
+<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr><w:tblGrid><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/><w:gridCol w:w="3346"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>里程碑
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>开发内容
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/><w:shd w:fill="D9EAF7"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="18"/></w:rPr><w:t>交付物
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>M1 基础框架
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>前后端脚手架、Docker、.env、首页布局、API 联调。
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>可打开页面并访问 /health。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>M2 文档解析
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>DOCX/PDF/TXT 解析、飞书解析占位或实际接入、token 预估。
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>上传示例文档可看到解析文本。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>M3 AI 生成
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Prompt 配置、LLM Provider、JSON Schema 校验、修复重试。
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>可生成四级 tree_data。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>M4 导图交互
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>ECharts Tree 渲染、编辑、右键菜单、状态标记、搜索。
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>200 节点内可操作。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>M5 导出
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>Markdown、mm.md、Excel 导出、无冒号标红。
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>导出文件可直接打开。
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2160"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>M6 打磨验收
+<w:tcPr><w:tcW w:type="dxa" w:w="5760"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>错误兜底、Loading/取消、示例导入、README。
+<w:tcPr><w:tcW w:type="dxa" w:w="2448"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:r/><w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/><w:b w:val="0"/><w:sz w:val="17"/></w:rPr><w:t>满足一期验收标准。
+12. 给 AI 编程助手的执行提示词
+将以下提示词连同本文档一起发送给 Claude / AI 开发助手，可提升开发结果稳定性：
+你是一名资深全栈工程师。请根据《冰箱功能测试点生成器 AI 开发交付版技术方案》实现一个可运行项目。
+要求：
+1. 优先实现一期 P0 功能，不要扩展登录、权限、多用户协作。
+2. 技术栈使用 React + Vite + TypeScript + Ant Design + ECharts Tree；后端使用 Python FastAPI。
+3. 提供 Docker Compose、.env.example、README、本地开发启动命令。
+4. LLM 调用必须通过 provider adapter 封装，兼容 OpenAI-Compatible Chat API。
+5. System Prompt 必须放在 backend/app/prompts/system_fridge_test.md。
+6. 生成结果必须做 JSON Schema 校验；失败后修复一次；仍失败则返回 raw_output 给前端兜底展示。
+7. Excel 导出使用 openpyxl，列顺序必须符合文档要求。
+8. 请按目录结构生成完整代码，并确保 docker compose up -d --build 后可以直接访问。
+附录 A：冰箱领域测试类别枚举
+功能实现测试：基本功能逻辑验证，如模式开关、参数设置、负载响应。
+HMI 交互测试：显示板图标、蜂鸣器、氛围灯、按键响应、故障码显示。
+APP 联动测试：米家插件状态同步、消息推送、远程控制、场景联动。
+边界与异常测试：传感器故障、开门超时、断网重连、电压波动、断电恢复。
+时序逻辑测试：压缩机启停延时、风机延时、化霜进入退出、保护时间。
+附录 B：测试点输出示例
+{
+  "name": "冰箱功能测试点",
+  "children": [
+    {
+      "name": "冷藏室控制",
+      "children": [
+        {
+          "name": "冷藏门开关检测",
+          "children": [
+            {
+              "name": "HMI 交互测试",
+              "children": [
+                {
+                  "name": "打开冷藏门并保持 119 秒 : 冷藏照明灯保持点亮，蜂鸣器不报警，APP 不推送门未关告警",
+                  "status": "untested"
+                },
+                {
+                  "name": "打开冷藏门并保持 120 秒 : 蜂鸣器按 0.5 秒响/0.5 秒停节奏报警，APP 推送“冷藏门未关”告警",
+                  "status": "untested"
+                },
+                {
+                  "name": "冷藏门报警后关闭冷藏门 : 蜂鸣器停止报警，APP 告警状态恢复，照明灯在 2 秒内熄灭",
+                  "status": "untested"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+附录 C：开发注意事项
+不要在前端保存或展示 LLM_API_KEY、飞书密钥等敏感配置。
+PDF 扫描件 OCR 不是一期必做项，遇到图片型 PDF 应提示用户转换为可复制文本。
+导图编辑后的数据必须作为导出的唯一数据源，不能重新使用 AI 原始输出。
+所有导出文件建议写入 data/exports，并定期清理，避免长期堆积。
+模型生成质量不足时，优先调整 prompts/system_fridge_test.md，而不是修改业务代码。
