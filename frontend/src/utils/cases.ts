@@ -2,7 +2,7 @@
  * 从测试树提取测试点并生成表格用例：优先级/类型/步骤/预期等启发式推断。
  */
 import type { CasePriority, ExportPreviewResponse, ExportPreviewRow, TestCaseItem, TestPointOption, TreeNode } from "../types";
-import { TEST_SCOPE, classifyProjectModule, inferProjectCaseType } from "../config/project";
+import { classifyProjectModule, inferProjectCaseType } from "../config/project";
 import { splitScenarioExpected } from "./tree";
 
 const triggerWords = ["点击", "开启", "关闭", "设置", "切换", "修改", "断开", "恢复", "断电", "上电", "等待", "拔插", "触发", "下发指令"];
@@ -12,6 +12,7 @@ export function buildCaseListFromTree(tree: TreeNode): TestCaseItem[] {
 }
 
 export function extractTestPoints(tree: TreeNode): TestPointOption[] {
+  // 从导图叶子节点抽取测试点，保留路径用于后续生成 Folder 和模块筛选。
   const points: TestPointOption[] = [];
   const walk = (node: TreeNode, pathNames: string[], indexPath: number[]) => {
     if (node.children?.length) {
@@ -42,6 +43,7 @@ export function extractTestPoints(tree: TreeNode): TestPointOption[] {
 }
 
 export function buildCaseListFromTestPoints(points: TestPointOption[]): TestCaseItem[] {
+  // Mock/兜底用例生成：真实 DeepSeek 结果会从 API 返回后再归一化。
   return points.map((point, index) => {
     const { scenario, expected } = splitTitleExpected(point.fullText);
     const title = scenario || point.title;
@@ -52,8 +54,8 @@ export function buildCaseListFromTestPoints(points: TestPointOption[]): TestCase
 
     return {
       id: `case_${index + 1}_${point.path.join("_")}`,
-      module: recognition.testScope || TEST_SCOPE,
-      section: recognition.primaryModule,
+      module: recognition.primaryModule,
+      section: recognition.secondaryModule,
       folder,
       title,
       type: inferCaseType(text),
@@ -135,6 +137,7 @@ export function findTriggerStepIndexes(steps: string[]) {
 }
 
 export function analyzeCaseQuality(cases: TestCaseItem[]) {
+  // 前端质量检查只提示风险，不阻断用户查看、编辑或导出。
   const titleCounts = new Map<string, number>();
   cases.forEach((item) => titleCounts.set(item.title, (titleCounts.get(item.title) || 0) + 1));
   const missingPreconditions = cases.filter((item) => !item.preconditions.trim()).length;
@@ -190,6 +193,7 @@ export function caseToExportRow(item: TestCaseItem, index = 0): ExportPreviewRow
 }
 
 export function exportCasesAsExcel(cases: TestCaseItem[]) {
+  // Excel 表头必须与平台交付格式保持一致，避免中文列名影响导入。
   const headers = ["Module", "Section", "Folder", "Title", "Type", "Priority", "Preconditions", "Steps", "Expected Result", "Execution Estimate", "Man-hour Estimate"];
   const rows = cases.map(caseToExportRow);
   const htmlRows = [

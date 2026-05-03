@@ -56,7 +56,7 @@ export interface ExportPreviewResponse {
 }
 
 export type CasePriority = "P0-High" | "P1-Medium" | "P2-Low";
-export type CaseStatus = "待确认" | "已确认" | "已修改";
+export type CaseStatus = string;
 
 /** 工作台中的一条可编辑测试用例（由测试点展开或手工维护）。 */
 export interface TestCaseItem {
@@ -74,6 +74,7 @@ export interface TestCaseItem {
   manHourEstimate: string;
   sourcePath: string[];
   status: CaseStatus;
+  qualityWarnings?: string[];
 }
 
 /** 从导图叶子提取的测试点选项，含模块归类与路径信息。 */
@@ -82,10 +83,23 @@ export interface TestPointOption {
   title: string;
   fullText: string;
   module: string;
+  section?: string;
+  folder?: string;
   category: string;
   priority: CasePriority;
   path: number[];
   pathNames: string[];
+  dimension?: string;
+  description?: string;
+  briefPrecondition?: string;
+  briefAction?: string;
+  briefExpected?: string;
+  suggestedType?: string;
+  suggestedPriority?: CasePriority;
+  sourceRequirement?: string;
+  needConfirm?: boolean;
+  confirmNote?: string;
+  selected?: boolean;
   moduleRecognition?: {
     testScope: string;
     primaryModule: string;
@@ -102,4 +116,46 @@ export interface TestPointOption {
       reason: string;
     }>;
   };
+}
+
+export interface TestPointGeneratePayload {
+  requirementText: string;
+  extraRequirement: string;
+  model: string;
+}
+
+export interface ParseSummary {
+  moduleCount: number;
+  testPointCount: number;
+  riskWarnings: string[];
+  needConfirmItems: string[];
+}
+
+export interface TestPointGenerateResponse {
+  moduleTree: TreeNode;
+  testPoints: TestPointOption[];
+  parseSummary: ParseSummary;
+}
+
+export interface TestCaseGeneratePayload {
+  requirementText: string;
+  extraRequirement: string;
+  selectedTestPoints: TestPointOption[];
+  generationConfig: {
+    caseTypes: string[];
+    priorityRange: string[];
+    stepStyle: string;
+    languageStyle: string;
+    strictToRequirement: boolean;
+  };
+  model: string;
+}
+
+export interface TestCaseGenerateResponse {
+  cases: Array<Record<string, unknown>>;
+  summary?: {
+    caseCount?: number;
+    needConfirmCount?: number;
+    message?: string;
+  } | string;
 }

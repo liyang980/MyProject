@@ -81,3 +81,62 @@ class ExportPreviewResponse(BaseModel):
     total: int
     priority_counts: dict[str, int]
     empty_expected_count: int
+
+
+class GenerateTestPointsRequest(BaseModel):
+    requirementText: str
+    extraRequirement: str = ""
+    model: str = "DeepSeek"
+
+
+class GeneratedTestPoint(BaseModel):
+    id: str
+    module: str
+    section: str
+    folder: str
+    title: str
+    dimension: str = "正常功能"
+    description: str = ""
+    briefPrecondition: str = ""
+    briefAction: str = ""
+    briefExpected: str = ""
+    suggestedType: str = "Functionality"
+    suggestedPriority: str = "P1-Medium"
+    sourceRequirement: str = ""
+    needConfirm: bool = False
+    confirmNote: str = ""
+    selected: bool = True
+
+
+class ParseSummary(BaseModel):
+    moduleCount: int = 0
+    testPointCount: int = 0
+    riskWarnings: list[str] = Field(default_factory=list)
+    needConfirmItems: list[str] = Field(default_factory=list)
+
+
+class GenerateTestPointsResponse(BaseModel):
+    moduleTree: TreeNode
+    testPoints: list[GeneratedTestPoint] = Field(default_factory=list)
+    parseSummary: ParseSummary
+
+
+class GenerationConfig(BaseModel):
+    caseTypes: list[str] = Field(default_factory=list)
+    priorityRange: list[str] = Field(default_factory=list)
+    stepStyle: str = "detailed"
+    languageStyle: str = "strict_spec"
+    strictToRequirement: bool = True
+
+
+class GenerateTestCasesRequest(BaseModel):
+    requirementText: str = ""
+    extraRequirement: str = ""
+    selectedTestPoints: list[GeneratedTestPoint] = Field(default_factory=list)
+    generationConfig: GenerationConfig = Field(default_factory=GenerationConfig)
+    model: str = "DeepSeek"
+
+
+class GenerateTestCasesResponse(BaseModel):
+    cases: list[dict] = Field(default_factory=list)
+    summary: dict | str = Field(default_factory=dict)

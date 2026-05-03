@@ -115,7 +115,7 @@ def parse_json_tree(raw: str) -> TreeNode:
 
 
 def _success(raw: str, tree: TreeNode, provider: str, model: str) -> dict[str, Any]:
-    return {
+    return { 
         "success": True,
         "tree_data": tree,
         "raw_output": raw,

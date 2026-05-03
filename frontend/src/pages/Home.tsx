@@ -8,7 +8,8 @@ import type { ColumnsType } from "antd/es/table";
 import type { UploadProps } from "antd";
 import { AlertTriangle, CheckCircle2, Clock3, Copy, Download, FileSpreadsheet, FileText, Layers3, ListChecks, Maximize2, Search, Snowflake, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useState, type Key, type ReactNode } from "react";
-import { downloadExcel, exportMarkdown, generateTree, parseFile, parseText, previewExcel } from "../api/client";
+import { downloadExcel, exportMarkdown, parseFile, parseText, previewExcel } from "../api/client";
+import { generateTestCases, generateTestPoints } from "../api/testGeneration";
 import MindMapEditor from "../components/MindMapEditor";
 import MindMapTree from "../components/MindMapTree";
 import NodeEditor from "../components/NodeEditor";
@@ -50,6 +51,8 @@ export default function Home() {
   const [parseStatus, setParseStatus] = useState<ParseStatus>("idle");
   const [parseDuration, setParseDuration] = useState<number | null>(null);
   const [tree, setTree] = useState<TreeNode | null>(null);
+  const [apiTestPoints, setApiTestPoints] = useState<TestPointOption[]>([]);
+  const [apiParseSummary, setApiParseSummary] = useState<{ moduleCount: number; testPointCount: number; riskWarnings: string[]; needConfirmItems: string[] } | null>(null);
   const [selectedPath, setSelectedPath] = useState<number[] | null>(null);
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -159,7 +162,7 @@ export default function Home() {
     }),
     [caseList]
   );
-  const rawTestPoints = useMemo(() => (tree ? extractTestPoints(tree) : []), [tree]);
+  const rawTestPoints = useMemo(() => apiTestPoints, [apiTestPoints]);
   const testPoints = useMemo(
     () => rawTestPoints.filter((point) => !excludedSpecTestPointIds.includes(point.id)).map((point) => ({ ...point, ...testPointOverrides[point.id] })),
     [excludedSpecTestPointIds, rawTestPoints, testPointOverrides]
@@ -212,10 +215,13 @@ export default function Home() {
   ].join("｜");
 
   useEffect(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CASE_STORAGE_KEY);
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     try {
       const restored = ensureTreeIds(JSON.parse(raw) as TreeNode);
+      return;
       setTree(restored);
       setSelectedPath([]);
       setParseStatus("success");
@@ -226,44 +232,38 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (tree) localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));
-  }, [tree]);
+    if (tree && parseStatus === "success") localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));
+    if (!tree || parseStatus !== "success") localStorage.removeItem(STORAGE_KEY);
+  }, [parseStatus, tree]);
 
   useEffect(() => {
-    const raw = localStorage.getItem(CASE_STORAGE_KEY);
-    if (!raw) return;
-    try {
-      setCaseList(JSON.parse(raw) as TestCaseItem[]);
-    } catch {
-      localStorage.removeItem(CASE_STORAGE_KEY);
-    }
+    localStorage.removeItem(CASE_STORAGE_KEY);
   }, []);
 
   useEffect(() => {
     if (caseList.length) localStorage.setItem(CASE_STORAGE_KEY, JSON.stringify(caseList));
+    else localStorage.removeItem(CASE_STORAGE_KEY);
   }, [caseList]);
 
   useEffect(() => {
-    if (activeModule === "cases" && tree && !caseList.length) {
-      const generated = buildCaseListFromTree(tree);
-      setCaseList(generated);
-      localStorage.setItem(CASE_STORAGE_KEY, JSON.stringify(generated));
-    }
+    void activeModule;
   }, [activeModule, caseList.length, tree]);
 
   useEffect(() => {
+    return;
     if (!testPoints.length || selectedTestPointIds.length) return;
     setSelectedTestPointIds(testPoints.map((point) => point.id));
     setExpandedTestModules(Array.from(new Set(testPoints.map((point) => point.module))).slice(0, 4));
   }, [selectedTestPointIds.length, testPoints]);
 
   useEffect(() => {
+    return;
     if (!testPoints.length || selectedSpecTestPointIds.length) return;
     setSelectedSpecTestPointIds(testPoints.map((point) => point.id));
   }, [selectedSpecTestPointIds.length, testPoints]);
 
   useEffect(() => {
-    if (!tree) {
+    if (parseStatus !== "success" || !tree || !testPoints.length) {
       setListPreview(null);
       return;
     }
@@ -306,31 +306,75 @@ export default function Home() {
     const startedAt = performance.now();
     setLoading(true);
     setParseStatus("loading");
+    // 每次重新解析都先清空旧结果，避免输入新需求后仍展示上一轮导图或用例。
     setParseDuration(null);
+    setParseResult(null);
+    setTree(null);
+    setApiTestPoints([]);
+    setApiParseSummary(null);
+    setWarnings([]);
+    setSelectedPath([]);
+    setSelectedSpecTestPointIds([]);
+    setSelectedTestPointIds([]);
+    setExcludedSpecTestPointIds([]);
+    setTestPointOverrides({});
+    setCaseList([]);
+    setPreviewCaseId(null);
+    setPreviewDraftCase(null);
+    setListPreview(null);
+    setExportPreview(null);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CASE_STORAGE_KEY);
 
     try {
       const parsed = selectedFile ? await parseFile(selectedFile) : await parseText(text);
       const sourceText = parsed.text || text;
-      const result = await generateTree(sourceText, customPrompt, parsed.task_id, aiProvider);
+      const result = await generateTestPoints({
+        requirementText: sourceText,
+        extraRequirement: customPrompt,
+        model: aiProvider === "deepseek" ? "DeepSeek" : "Mock"
+      });
 
       setParseResult(parsed);
       setText(sourceText);
-      setWarnings(result.warnings?.length ? result.warnings : parsed.warnings || []);
+      setWarnings(result.parseSummary?.riskWarnings?.length ? result.parseSummary.riskWarnings : parsed.warnings || []);
 
-      if (result.success && result.tree_data) {
-        setTree(ensureTreeIds(result.tree_data));
-        setSelectedPath([]);
+      if (result.moduleTree && result.testPoints?.length) {
+        // 解析页只消费本次 API 返回的数据；mock 数据只能由 Mock 模式的后端显式返回。
+        const nextTree = ensureTreeIds(result.moduleTree);
+        const nextPoints = (result.testPoints || []).map((point, index) => normalizeApiTestPoint(point, index));
+        setTree(nextTree);
+        setApiTestPoints(nextPoints);
+        setApiParseSummary(result.parseSummary || null);
+        setSelectedSpecTestPointIds(nextPoints.filter((point) => point.selected !== false).map((point) => point.id));
+        setExcludedSpecTestPointIds([]);
+        setTestPointOverrides({});
+        setSelectedPath(null);
+        setActiveTestPoint(null);
+        setTestPointDraft(null);
+        setTestPointDrawerOpen(false);
+        setPreviewPanelOpen(false);
+        setEditorOpen(false);
         setParseStatus("success");
         setApiConnected(true);
         setSummaryDepth(3);
         setSummaryFitSignal((value) => value + 1);
         message.success("解析完成，已识别测试模块、关键规则和测试点结构。");
       } else {
+        setTree(null);
+        setApiTestPoints([]);
+        setApiParseSummary(null);
         setParseStatus("error");
         setApiConnected(false);
-        message.error(result.message || "AI解析失败，请检查 API Key 或稍后重试。");
+        message.error("未识别到有效测试点，请补充需求描述后重试");
       }
     } catch (error) {
+      setTree(null);
+      setApiTestPoints([]);
+      setApiParseSummary(null);
+      setSelectedSpecTestPointIds([]);
+      setSelectedTestPointIds([]);
+      setCaseList([]);
       setParseStatus("error");
       setApiConnected(false);
       message.error(error instanceof Error ? error.message : "AI解析失败，请检查 API Key 或稍后重试。");
@@ -348,6 +392,8 @@ export default function Home() {
     setParseStatus("idle");
     setParseDuration(null);
     setWarnings([]);
+    setApiTestPoints([]);
+    setApiParseSummary(null);
   }
 
   function handleConfirmParse() {
@@ -355,12 +401,15 @@ export default function Home() {
       message.warning("请先完成规格解析。");
       return;
     }
-    const confirmedPoints = specSelectedTestPoints.length ? specSelectedTestPoints : testPoints;
-    if (!caseList.length) {
-      const generated = confirmedPoints.length ? buildCaseListFromTestPoints(confirmedPoints) : buildCaseListFromTree(tree);
-      setCaseList(generated);
-      localStorage.setItem(CASE_STORAGE_KEY, JSON.stringify(generated));
+    const confirmedPoints = specSelectedTestPoints;
+    if (!confirmedPoints.length) {
+      message.warning("请至少选择一个测试点");
+      return;
     }
+    setSelectedTestPointIds(confirmedPoints.map((point) => point.id));
+    setCaseList([]);
+    setPreviewCaseId(null);
+    setPreviewDraftCase(null);
     message.success(`已确认 ${confirmedPoints.length} 个测试点，进入用例生成页。`);
     setActiveModule("cases");
   }
@@ -483,26 +532,56 @@ export default function Home() {
     regenerate();
   }
 
-  function handleGenerateFromWorkbench(mode: "overwrite" | "append" = "overwrite") {
+  async function handleGenerateFromWorkbench(mode: "overwrite" | "append" = "overwrite") {
     if (!selectedTestPoints.length) {
-      message.warning("请先选择测试点。");
+      message.warning("请至少选择一个测试点");
       return;
     }
     setCaseGenerating(true);
-    const generated = buildCaseListFromTestPoints(selectedTestPoints);
-    if (mode === "append") {
-      setCaseList((items) => [...items, ...generated.map((item, index) => ({ ...item, id: `${item.id}_append_${Date.now()}_${index}` }))]);
-      message.success("已追加生成用例");
-      setCaseGenerating(false);
-      return;
-    }
-    setCaseList(generated);
-    setPreviewCaseId(generated[0]?.id || null);
+    // 用例生成前清空旧表格，防止接口失败时继续显示上一轮用例。
+    setCaseList([]);
+    setPreviewCaseId(null);
     setPreviewDraftCase(null);
-    message.success("已生成用例");
-    window.setTimeout(() => setCaseGenerating(false), 280);
+    setSelectedCaseIds([]);
+    localStorage.removeItem(CASE_STORAGE_KEY);
+    try {
+      const response = await generateTestCases({
+        requirementText: text,
+        extraRequirement: customPrompt,
+        selectedTestPoints,
+        generationConfig: {
+          caseTypes: selectedScopes,
+          priorityRange: selectedPriorities,
+          stepStyle: stepMode === "detail" ? "detailed" : "concise",
+          languageStyle: textStyle === "spec" ? "strict_spec" : "general",
+          strictToRequirement: true
+        },
+        model: aiProvider === "deepseek" ? "DeepSeek" : "Mock"
+      });
+      // 后端返回大写 Excel 字段，前端统一归一化成表格使用的 TestCaseItem。
+      const generated = normalizeApiCases(response.cases || [], selectedTestPoints);
+      if (!generated.length) {
+        message.error("AI 返回格式异常，请重新生成");
+        return;
+      }
+      const summary = response.summary;
+      const caseCount = typeof summary === "object" ? summary?.caseCount ?? generated.length : generated.length;
+      const successText = typeof summary === "object" && summary?.message ? summary.message : `测试用例生成成功，共生成 ${caseCount} 条用例`;
+      if (mode === "append") {
+        setCaseList((items) => [...items, ...generated.map((item, index) => ({ ...item, id: `${item.id}_append_${Date.now()}_${index}` }))]);
+        message.success(successText);
+        return;
+      }
+      setCaseList(generated);
+      setPreviewCaseId(generated[0]?.id || null);
+      setPreviewDraftCase(null);
+      message.success(successText);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "????????????");
+    } finally {
+      setCaseGenerating(false);
+    }
   }
-
   function startWorkbenchGenerate() {
     if (caseList.length) {
       Modal.confirm({
@@ -611,6 +690,7 @@ export default function Home() {
             setPreviewCaseId(record.id);
             setPreviewDraftCase(null);
             setPreviewEditing(false);
+            setPreviewPanelOpen(true);
           }}
         >
           查看详情
@@ -681,6 +761,10 @@ export default function Home() {
       )
     },
     { title: "测试类型", dataIndex: "category", width: 150 },
+    { title: "????", dataIndex: "dimension", width: 130, render: (value: string) => <Tag color={value?.includes("??") || value?.includes("??") ? "orange" : "blue"}>{value || "???"}</Tag> },
+    { title: "????", dataIndex: "briefPrecondition", width: 220, render: (value: string) => <span className="case-clamp">{value || "???"}</span> },
+    { title: "????", dataIndex: "briefAction", width: 220, render: (value: string) => <span className="case-clamp">{value || "???"}</span> },
+    { title: "????", dataIndex: "briefExpected", width: 220, render: (value: string) => <span className="case-clamp">{value || "???"}</span> },
     { title: "优先级", dataIndex: "priority", width: 120, render: (value: CasePriority) => <Tag color={value === "P0-High" ? "red" : value === "P1-Medium" ? "blue" : "default"}>{value}</Tag> },
     { title: "来源规则", width: 220, render: (_, record) => <span className="case-clamp path-clamp">{record.pathNames.slice(-3).join(" > ")}</span> },
     { title: "风险标记", width: 110, render: (_, record) => (isRiskTestPoint(record) ? <Tag color="orange">风险</Tag> : <Tag>普通</Tag>) },
@@ -1220,7 +1304,7 @@ export default function Home() {
                         )}
                       </div>
                       <div className="generation-buttons">
-                        <Button
+                        <Button disabled
                           onClick={() => {
                             setPreviewDraftCase(buildCaseListFromTestPoints(selectedTestPoints.slice(0, 1))[0] || previewCase);
                             setPreviewCaseId(null);
@@ -1518,6 +1602,7 @@ export default function Home() {
               </div>
             </section>
 
+            {false && (
             <section className="case-card settings-card">
               <div className="case-table-title-row">
                 <div>
@@ -1550,6 +1635,7 @@ export default function Home() {
                 ))}
               </div>
             </section>
+            )}
 
             <section className="case-card settings-card">
               <h2>常用用例类型</h2>
@@ -2000,17 +2086,104 @@ function formatFileSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(1)}MB`;
 }
 
+function normalizeApiCases(rows: Array<Record<string, unknown>>, sourcePoints: TestPointOption[]): TestCaseItem[] {
+  // API 使用 Excel 表头作为字段名，这里转换为前端表格模型并补齐质量状态。
+  const fallback = buildCaseListFromTestPoints(sourcePoints);
+  return rows.map((row, index) => {
+    const base = fallback[index] || fallback[0];
+    const steps = Array.isArray(row.Steps) ? row.Steps.map((item, itemIndex) => `${itemIndex + 1}. ${item}`).join("\n") : String(row.Steps || base?.steps || "");
+    const expected = Array.isArray(row["Expected Result"])
+      ? row["Expected Result"].map((item, itemIndex) => `${itemIndex + 1}. ${item}`).join("\n")
+      : String(row["Expected Result"] || base?.expectedResult || "");
+    return {
+      id: String(row.id || `case_${index + 1}`),
+      module: String(row.Module || base?.module || "-"),
+      section: String(row.Section || base?.section || "-"),
+      folder: String(row.Folder || base?.folder || "-"),
+      title: String(row.Title || base?.title || "-"),
+      type: String(row.Type || base?.type || "Functionality"),
+      priority: String(row.Priority || base?.priority || "P1-Medium") as CasePriority,
+      preconditions: Array.isArray(row.Preconditions) ? row.Preconditions.map((item, itemIndex) => `${itemIndex + 1}. ${item}`).join("\n") : String(row.Preconditions || base?.preconditions || ""),
+      steps,
+      expectedResult: expected,
+      executionEstimate: String(row["Execution Estimate"] || base?.executionEstimate || "3m"),
+      manHourEstimate: String(row["Man-hour Estimate"] || base?.manHourEstimate || "3m"),
+      sourcePath: base?.sourcePath || [String(index)],
+      status: (Array.isArray(row.qualityWarnings) && row.qualityWarnings.length ? "\u5f85\u786e\u8ba4" : "\u5df2\u751f\u6210") as TestCaseItem["status"],
+      qualityWarnings: Array.isArray(row.qualityWarnings) ? row.qualityWarnings.map(String) : validateGeneratedCaseText(steps, expected, String(row.sourceRequirement || ""))
+    };
+  });
+}
+
+function validateGeneratedCaseText(stepsText: string, expectedText: string, sourceText: string) {
+  const steps = splitNumberedText(stepsText);
+  const expected = splitNumberedText(expectedText);
+  const warnings: string[] = [];
+  if (steps.length !== expected.length) warnings.push("\u64cd\u4f5c\u6b65\u9aa4\u4e0e\u9884\u671f\u7ed3\u679c\u6570\u91cf\u4e0d\u4e00\u81f4");
+  if (expected.some((item) => item.trim().startsWith("\u9a8c\u8bc1"))) warnings.push("\u9884\u671f\u7ed3\u679c\u5b58\u5728\u5197\u4f59\u9a8c\u8bc1\u8868\u8ff0");
+  if (steps.some((item) => /\u6267\u884c.*\u6d4b\u8bd5|\u8fdb\u884c.*\u6821\u9a8c/.test(item))) warnings.push("\u64cd\u4f5c\u6b65\u9aa4\u4e0d\u591f\u5177\u4f53");
+  if (["\u8702\u9e23\u5668", "Toast", "\u65e5\u5fd7", "\u6545\u969c\u7801"].some((word) => `${stepsText} ${expectedText}`.includes(word) && !sourceText.includes(word))) warnings.push("\u7591\u4f3c\u5f15\u5165\u9700\u6c42\u5916\u9884\u671f");
+  return warnings;
+}
+
+function splitNumberedText(value: string) {
+  return value.split(/\n+/).map((item) => item.replace(/^\d+[.?]\s*/, "").trim()).filter(Boolean);
+}
+
+function normalizeApiTestPoint(point: TestPointOption, index: number): TestPointOption {
+  // 兼容不同模型返回的 folder/module 字段，确保列表、导图、用例生成使用同一条路径。
+  const folder = String(point.folder || point.pathNames?.join(" > ") || "");
+  const parts = folder.split(">").map((item) => item.trim()).filter(Boolean);
+  const module = String(point.module || parts[0] || "未识别模块");
+  const section = String(point.section || point.category || parts[1] || "功能校验");
+  const scenario = parts[2] || point.dimension || "功能校验";
+  const title = String(point.title || point.fullText || `测试点 ${index + 1}`);
+  const id = String(point.id || `TP-${String(index + 1).padStart(3, "0")}`);
+  return {
+    ...point,
+    id,
+    title,
+    fullText: String(point.fullText || `${title}：${point.description || ""}`),
+    module,
+    category: section,
+    priority: (point.suggestedPriority || point.priority || "P1-Medium") as CasePriority,
+    path: point.path?.length ? point.path : [index],
+    pathNames: point.pathNames?.length ? point.pathNames : [module, section, scenario, title],
+    dimension: point.dimension,
+    description: point.description,
+    briefPrecondition: point.briefPrecondition,
+    briefAction: point.briefAction,
+    briefExpected: point.briefExpected,
+    suggestedType: point.suggestedType,
+    sourceRequirement: point.sourceRequirement,
+    needConfirm: Boolean(point.needConfirm),
+    confirmNote: point.confirmNote || "",
+    selected: point.selected !== false,
+    moduleRecognition: point.moduleRecognition || {
+      testScope: TEST_SCOPE,
+      primaryModule: module,
+      secondaryModule: section,
+      scenario,
+      testPath: folder || `${module} > ${section} > ${scenario}`,
+      confidence: 1,
+      ambiguous: Boolean(point.needConfirm),
+      candidatePaths: []
+    }
+  };
+}
+
 function moduleFromFolder(folder: string) {
-  return splitCasePath(folder).module;
+  return splitCasePath(folder).primaryModule;
 }
 
 function splitCasePath(folder: string) {
   const parts = folder.split(">").map((item) => item.trim()).filter(Boolean);
   return {
-    root: parts[0] || ROOT_MODULE,
-    module: parts[1] || "-",
-    subModule: parts[2] || "-",
-    scenario: parts[3] || "-"
+    primaryModule: parts[0] || "-",
+    secondaryModule: parts[1] || "-",
+    scenario: parts[2] || "-",
+    module: parts[0] || "-",
+    subModule: parts[1] || "-"
   };
 }
 
