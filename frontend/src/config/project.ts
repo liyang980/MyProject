@@ -72,9 +72,9 @@ export const CASE_TYPE_OPTIONS: CaseTypeOption[] = [
 
 export const COMMON_CASE_TYPES = CASE_TYPE_OPTIONS.filter((item) => item.common).map((item) => item.value);
 
-export const SPEC_PARSE_PROMPT_TEMPLATE = `你是资深冰箱软件测试专家。请根据需求文档动态构建功能模块树并输出测试点。一级模块必须来自需求中的顶层功能实体，例如“冰箱服务”“假期模式”“显示板”“OTA”“自动制冰机”，不要把插件、显示板、OTA等写死为固定一级模块；常见测试范围只用于补充参考。测试点阶段只描述“测什么”，覆盖正常功能、交互联动、状态保持、异常/边界、同步一致性、UI文案、权限/锁定。输出合法 JSON，必须包含 moduleTree、testPoints、parseSummary，不要输出 Markdown 或解释性文字。`;
+export const SPEC_PARSE_PROMPT_TEMPLATE = `你是资深冰箱软件测试专家。请根据需求语义动态构建功能模块树并输出测试点，不要机械套用固定测试维度。只有需求出现明确阈值时才生成边界测试，并拆成不足阈值、阈值点、超过阈值三个独立测试点；静态 UI/图标/按键布置只生成基本检查和显示检查；长按、无操作计时、状态切换、多端同步按语义补充中断、状态保持、双向同步等测试点。每个测试点必须包含 designMethod。parseSummary 必须包含 suggestions，用于输出人工确认说明。输出合法 JSON，必须包含 moduleTree、testPoints、parseSummary，不要输出 Markdown 或解释性文字。`;
 
-export const CASE_GENERATION_PROMPT_TEMPLATE = `你是资深冰箱软件测试用例生成专家。请根据用户确认的 selectedTestPoints，并参考 requirementText、extraRequirement 生成结构化测试用例。只针对 selectedTestPoints 生成，不要生成无关用例；优先参考每个测试点的 sourceRequirement；不要编造需求中不存在的数值、文案或故障码；Steps 和 Expected Result 必须编号一一对应。输出合法 JSON，必须包含 cases，不要输出 Markdown 或解释性文字。`;
+export const CASE_GENERATION_PROMPT_TEMPLATE = `你是资深冰箱软件测试用例生成专家。请根据用户确认的 selectedTestPoints，并参考 requirementText、extraRequirement 生成结构化测试用例。每个测试点至少生成一条用例；Preconditions 不为空；Steps 是可执行动作，不写“执行测试/进行校验/观察状态”；Expected Result 是可验证结果且不以“验证”开头；Steps 和 Expected Result 一一对应；不要引入需求外的蜂鸣器、Toast、日志、故障码。每条用例必须包含 Status 和 Quality Warnings。输出合法 JSON，必须包含 cases、summary，不要输出 Markdown 或解释性文字。`;
 
 // 本地兜底识别仅用于 Mock/辅助展示；真实 DeepSeek 结果以 API 返回的动态模块为准。
 export function recognizeModule(text: string): ModuleRecognition {
@@ -108,35 +108,110 @@ export function classifyProjectModule(text: string) {
   };
 }
 
+function resolveBriefExpectedForLeaf(point: TestPointOption): string {
+  const direct = (point.briefExpected || "").trim();
+  if (direct) return direct;
+  const desc = (point.description || "").trim();
+  if (desc) {
+    const generic = /^验证[^。]+是否符合需求[。]*$/.test(desc);
+    if (!generic) return desc;
+  }
+  const title = (point.title || "").trim();
+  if (!title) return "";
+  if (/不灭|不熄灭/.test(title) && /分|秒/.test(title)) return "显示屏保持点亮，未满足自动熄灭条件前不熄灭";
+  if (/熄灭|灭屏/.test(title) && /分|秒/.test(title)) return "显示屏在到达规格时间后按规则自动熄灭";
+  if (/点亮/.test(title)) return "显示屏点亮，显示与设备状态符合规格";
+  if (/(门未关闭|门开|开门)/.test(title) && /熄灭|灭/.test(title)) return "显示屏按门开/门关规则保持正确亮灭状态，不误触发熄灭";
+  return "";
+}
+
+const DIMENSION_LIKE = new Set(["正常功能", "边界测试", "异常/无效操作", "异常/边界", "状态保持", "同步一致性", "UI文案", "功能校验", "规格功能", "正常场景"]);
+
+function resolveGroupFromPoint(point: TestPointOption, folderParts: string[]): string {
+  // Use explicit group field first
+  if (point.group?.trim()) return point.group.trim();
+  // Try 3rd folder segment (not a dimension value)
+  const part3 = folderParts[2]?.trim();
+  if (part3 && !DIMENSION_LIKE.has(part3)) return part3;
+  // Infer from dimension
+  const dimMap: Record<string, string> = {
+    "正常功能": "基本功能",
+    "边界测试": "时间边界测试",
+    "异常/无效操作": "异常/无效操作",
+    "异常/边界": "异常/无效操作",
+    "状态保持": "状态保持",
+    "同步一致性": "同步一致性",
+    "UI文案": "UI文案",
+    "权限/锁定": "权限/锁定"
+  };
+  if (point.dimension && dimMap[point.dimension]) return dimMap[point.dimension];
+  return "";
+}
+
 // 将 API 返回的测试点列表重新组织为导图树，保持原始 testPoints 不被改写。
 export function buildProjectTreeFromTestPoints(points: TestPointOption[]): TreeNode {
-  const byModule = new Map<string, Map<string, TestPointOption[]>>();
+  const moduleRoots = new Map<string, TreeNode>();
   points.forEach((point) => {
-    const primary = point.moduleRecognition?.primaryModule || point.module || "未识别模块";
-    const secondary = point.moduleRecognition?.secondaryModule || point.category || "功能校验";
-    if (!byModule.has(primary)) byModule.set(primary, new Map());
-    const sections = byModule.get(primary)!;
-    sections.set(secondary, [...(sections.get(secondary) || []), point]);
+    const module = point.module || point.moduleRecognition?.primaryModule || "未识别模块";
+    // section must be a business function name, not a dimension value
+    const rawSection = point.section || point.category || point.moduleRecognition?.secondaryModule || "功能校验";
+    const section = DIMENSION_LIKE.has(rawSection) ? "功能校验" : rawSection;
+    const folderParts = (point.folder || "")
+      .split(">")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    // Resolve group for 3rd level (scenario grouping)
+    const group = resolveGroupFromPoint(point, folderParts);
+    const resolvedExpected = resolveBriefExpectedForLeaf(point);
+    const leafName = resolvedExpected
+      ? `${point.title || "未命名测试点"}：${resolvedExpected}`
+      : point.title || "未命名测试点";
+    const leaf: TreeNode = {
+      name: leafName,
+      fullName: [
+        point.title || "未命名测试点",
+        `维度：${point.dimension || "未提供"}`,
+        `前置：${point.briefPrecondition || "未提供"}`,
+        `触发：${point.briefAction || "未提供"}`,
+        `预期：${resolvedExpected || "未提供"}`,
+        point.needConfirm ? "状态：待确认" : "状态：已识别"
+      ].join("\n"),
+      children: null
+    };
+    // Path: module > section > [group] > leaf
+    const path = group ? [module, section, group] : [module, section];
+    addPathNode(moduleRoots, path, leaf);
   });
+  const moduleNodes = Array.from(moduleRoots.values());
   return {
     name: "冰箱软件测试点",
-    children: Array.from(byModule.entries()).map(([module, sections]) => ({
-      name: module,
-      children: Array.from(sections.entries()).map(([section, sectionPoints]) => ({
-        name: section,
-        children: sectionPoints.map((point) => ({
-          name: `${point.moduleRecognition?.scenario || "测试点"}：${point.title}`
-        }))
-      }))
-    }))
+    children: moduleNodes
   };
+}
+
+function addPathNode(moduleRoots: Map<string, TreeNode>, path: string[], leaf: TreeNode) {
+  const [module, ...rest] = path;
+  if (!moduleRoots.has(module)) moduleRoots.set(module, { name: module, children: [] });
+  let current = moduleRoots.get(module)!;
+  for (const segment of rest) {
+    current.children = current.children || [];
+    let next = current.children.find((item) => item.name === segment);
+    if (!next) {
+      next = { name: segment, children: [] };
+      current.children.push(next);
+    }
+    current = next;
+  }
+  current.children = current.children || [];
+  current.children.push(leaf);
 }
 
 // 模块筛选控件优先使用当前解析结果，避免展示与本次需求无关的固定模块树。
 export function moduleCascaderOptions(points?: TestPointOption[]) {
   if (points?.length) {
     const tree = buildProjectTreeFromTestPoints(points);
-    return (tree.children || []).map((module) => ({
+    const moduleNodes = tree.name === "冰箱软件测试点" ? tree.children || [] : [tree];
+    return moduleNodes.map((module) => ({
       label: module.name,
       value: module.name,
       children: (module.children || []).map((child) => ({ label: child.name, value: child.name }))

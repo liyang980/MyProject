@@ -415,6 +415,17 @@ body {
   line-height: 1.35;
 }
 
+.analysis-main-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.analysis-main-title svg {
+  flex: 0 0 auto;
+  color: #2563eb;
+}
+
 .analysis-status {
   color: #64748b;
   font-size: 12px;
@@ -611,12 +622,30 @@ body {
   font-weight: 760;
 }
 
+.suggestion-toggle span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.suggestion-toggle span svg {
+  flex: 0 0 auto;
+  color: #f59e0b;
+}
+
 .parse-suggestion-card ul {
   margin: 8px 0 0;
   padding-left: 17px;
   color: #475569;
   font-size: 12px;
   line-height: 1.55;
+}
+
+.parse-suggestion-card li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: start;
 }
 
 .analysis-empty {
@@ -633,9 +662,10 @@ body {
 
 .mindmap-workbench-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -644,6 +674,23 @@ body {
   margin: 3px 0 0;
   color: #64748b;
   font-size: 11px;
+}
+
+.workbench-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.workbench-stat-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.55;
 }
 
 .mindmap-actions {
@@ -666,7 +713,9 @@ body {
   overflow: hidden;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.16) 1px, transparent 0) 0 0 / 18px 18px,
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 }
 
 .testpoint-list-view {
@@ -700,11 +749,16 @@ body {
   border: 0;
   border-radius: 0;
   background: transparent;
+  padding: 8px;
 }
 
 .summary-tree-shell .tree-chart {
   min-height: 0;
   height: 100% !important;
+}
+
+.summary-tree-shell canvas {
+  border-radius: 8px;
 }
 
 .mindmap-side {
@@ -1238,6 +1292,17 @@ body {
   color: #2563eb;
 }
 
+.testpoint-subgroup {
+  margin-left: 10px;
+  border-left: 2px solid #e2e8f0;
+  padding-left: 8px;
+}
+
+.subgroup-title {
+  border-radius: 8px;
+  background: #ffffff;
+}
+
 .testpoint-more {
   color: #64748b;
   font-size: 12px;
@@ -1367,6 +1432,12 @@ body {
 
 .preview-ordered-list li {
   margin-bottom: 4px;
+}
+
+.missing-warning {
+  color: #f59e0b;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .existing-case-card {
@@ -1786,6 +1857,7 @@ body {
 
 .mindmap-canvas .react-flow__node-mindmapNode {
   z-index: 2;
+  overflow: visible;
 }
 
 .mindmap-node {
@@ -1838,7 +1910,7 @@ body {
 }
 
 .mindmap-node.leaf-node {
-  padding-top: 14px;
+  padding: 14px 16px 10px 16px;
 }
 
 .mindmap-handle {
@@ -1870,6 +1942,9 @@ body {
   font-size: 13px;
   font-weight: 650;
   line-height: 1.5;
+  padding-inline: 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .node-expected {

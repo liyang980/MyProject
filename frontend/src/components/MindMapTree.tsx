@@ -33,6 +33,7 @@ const branchPalette = [
 export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full", showHeader = true, initialDepth, fitSignal }: Props) {
   const chartRef = useRef<ReactECharts>(null);
   const [internalDepth, setInternalDepth] = useState(initialDepth ?? 4);
+  const [activeSourceRef, setActiveSourceRef] = useState<string | null>(null);
   const depth = initialDepth ?? internalDepth;
 
   const displayTree = useMemo(() => {
@@ -41,8 +42,8 @@ export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full"
     return mode === "summary" ? buildSummaryMindmap(normalized) : normalized;
   }, [mode, tree]);
   const previewTree = useMemo(
-    () => (displayTree ? decoratePreviewTree(displayTree, 0, keyword, mode, 0, branchPalette[0].main) : null),
-    [displayTree, keyword, mode]
+    () => (displayTree ? decoratePreviewTree(displayTree, 0, keyword, mode, 0, branchPalette[0].main, activeSourceRef) : null),
+    [activeSourceRef, displayTree, keyword, mode]
   );
 
   useEffect(() => {
@@ -71,39 +72,40 @@ export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full"
       borderColor: "#cbd5e1",
       textStyle: { color: "#0f172a" },
       formatter: (params: { data?: PreviewNode }) =>
-        `<div style="max-width:520px;white-space:normal;line-height:1.6">${escapeHtml(params.data?.fullName || params.data?.name || "")}</div>`
+        `<div style="max-width:520px;white-space:pre-wrap;line-height:1.6">${formatTooltip(params.data)}</div>`
     },
     series: [
       {
         type: "tree",
         data: [previewTree],
-        left: compact ? 52 : 64,
-        right: compact ? 248 : 220,
-        top: compact ? 26 : 58,
-        bottom: compact ? 24 : 64,
+        left: compact ? 28 : 64,
+        right: compact ? 104 : 220,
+        top: compact ? 24 : 58,
+        bottom: compact ? 22 : 64,
         orient: "LR",
         roam: true,
+        scaleLimit: compact ? { min: 0.4, max: 1.5 } : { min: 0.35, max: 1.7 },
         symbol: "roundRect",
-        symbolSize: compact ? [8, 6] : [16, 10],
+        symbolSize: compact ? [2, 2] : [16, 10],
         expandAndCollapse: true,
         initialTreeDepth: depth,
-        nodeGap: compact ? 22 : 48,
-        edgeForkPosition: compact ? "38%" : "54%",
-        lineStyle: { color: "#a8b6c8", width: compact ? 1.45 : 1.45, curveness: 0.56 },
+        nodeGap: compact ? 18 : 48,
+        edgeForkPosition: compact ? "44%" : "54%",
+        lineStyle: { color: "rgba(100, 116, 139, 0.34)", width: compact ? 1.05 : 1.45, curveness: compact ? 0.34 : 0.56 },
         label: {
           position: "left",
           verticalAlign: "middle",
-          align: "right",
-          width: compact ? 108 : 180,
-          overflow: "truncate",
+          align: compact ? "left" : "right",
+          width: compact ? 156 : 180,
+          overflow: compact ? "break" : "truncate",
           color: "#0f172a",
-          fontSize: compact ? 11 : 12,
-          lineHeight: compact ? 15 : 18,
+          fontSize: compact ? 12 : 12,
+          lineHeight: compact ? 16 : 18,
           backgroundColor: "#ffffff",
-          borderColor: "#cbd5e1",
+          borderColor: "#dde6f3",
           borderWidth: 1,
-          borderRadius: compact ? 7 : 8,
-          padding: compact ? [4, 7] : [8, 10],
+          borderRadius: compact ? 8 : 8,
+          padding: compact ? [6, 9] : [8, 10],
           formatter: labelFormatter,
           rich: compact ? summaryRichLabel : richLabel
         },
@@ -111,8 +113,8 @@ export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full"
           label: {
             position: "right",
             align: "left",
-            width: compact ? 122 : 360,
-            overflow: "truncate",
+            width: compact ? 238 : 360,
+            overflow: compact ? "break" : "truncate",
             lineOverflow: "truncate",
             backgroundColor: "#ffffff",
             formatter: labelFormatter,
@@ -170,9 +172,16 @@ export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full"
         onEvents={{
           click: (params: { data?: { source_ref?: string } }) => {
             const rawPath = params.data?.source_ref;
+            setActiveSourceRef(rawPath || null);
             if (rawPath !== undefined) {
               onSelectPath(rawPath ? rawPath.split(".").filter(Boolean).map(Number) : []);
             }
+          },
+          mouseover: (params: { data?: { source_ref?: string } }) => {
+            setActiveSourceRef(params.data?.source_ref || null);
+          },
+          mouseout: () => {
+            setActiveSourceRef(null);
           },
           dblclick: (params: { data?: { source_ref?: string } }) => {
             const rawPath = params.data?.source_ref;
@@ -193,7 +202,9 @@ interface PreviewNode extends TreeNode {
   isLeaf?: boolean;
   matched?: boolean;
   subtreeMatched?: boolean;
+  activePath?: boolean;
   tags?: string[];
+  tooltipDetails?: TooltipDetails;
   fullName?: string;
   displayName?: string;
   itemStyle?: Record<string, string | number>;
@@ -210,7 +221,7 @@ function buildSummaryMindmap(tree: TreeNode): SummaryNode {
   const singleModule = modules.length === 1;
   return {
     id: `${tree.id || "root"}-summary`,
-    name: "冰箱测试点体系",
+    name: "冰箱软件测试点",
     fullName: tree.name,
     source_ref: tree.source_ref,
     children: modules.map((module, moduleIndex) => buildSummaryModule(module, moduleIndex, singleModule))
@@ -222,7 +233,7 @@ function buildSummaryModule(module: TreeNode, moduleIndex: number, singleModule:
   const groups = directChildren.length ? directChildren.slice(0, 4) : collectLeafNodes(module).slice(0, 4);
   return {
     id: `${module.id || module.source_ref || `module-${moduleIndex}`}-summary`,
-    name: trimText(summaryText(module.name), 8),
+    name: summaryText(module.name),
     fullName: module.name,
     source_ref: singleModule ? "__single_module__" : module.source_ref,
     children: groups.map((group, groupIndex) => buildSummaryGroup(group, groupIndex, `${moduleIndex}`))
@@ -234,12 +245,12 @@ function buildSummaryGroup(group: TreeNode, groupIndex: number, prefix: string):
   const keywordNodes = leaves.length ? leaves : (group.children || []).slice(0, 4);
   return {
     id: `${group.id || group.source_ref || `group-${prefix}-${groupIndex}`}-summary`,
-    name: trimText(summaryText(group.name), 10),
+    name: summaryText(group.name),
     fullName: group.name,
     source_ref: group.source_ref,
     children: keywordNodes.map((leaf, leafIndex) => ({
       id: `${leaf.id || leaf.source_ref || `leaf-${prefix}-${groupIndex}-${leafIndex}`}-summary`,
-      name: trimText(summaryText(leaf.name), 14),
+      name: summaryText(leaf.name),
       fullName: leaf.name,
       source_ref: leaf.source_ref,
       children: null
@@ -261,14 +272,22 @@ function summaryText(value: string) {
     .trim();
 }
 
-function decoratePreviewTree(node: TreeNode, level: number, keyword: string, mode: MindMapMode, branchIndex: number, inheritedColor: string): PreviewNode {
+function decoratePreviewTree(
+  node: TreeNode,
+  level: number,
+  keyword: string,
+  mode: MindMapMode,
+  branchIndex: number,
+  inheritedColor: string,
+  activeSourceRef: string | null
+): PreviewNode {
   const summarySingleModule = mode === "summary" && level === 1 && Boolean(node.source_ref === "__single_module__");
   const branch = branchPalette[branchIndex % branchPalette.length];
   const branchColor = level === 1 && !summarySingleModule ? branch.main : inheritedColor;
   const children = node.children?.map((child, index) => {
     const nextBranch = level === 0 ? index : summarySingleModule ? index : branchIndex;
     const nextColor = summarySingleModule ? branchPalette[index % branchPalette.length].main : branchColor;
-    return decoratePreviewTree(child, level + 1, keyword, mode, nextBranch, nextColor);
+    return decoratePreviewTree(child, level + 1, keyword, mode, nextBranch, nextColor, activeSourceRef);
   });
   const isLeaf = !children?.length;
   const { scenario, expected } = splitScenarioExpected(node.name);
@@ -277,32 +296,41 @@ function decoratePreviewTree(node: TreeNode, level: number, keyword: string, mod
   const needle = keyword.trim().toLowerCase();
   const matched = Boolean(needle && fullName.toLowerCase().includes(needle));
   const subtreeMatched = matched || Boolean(children?.some((child) => child.subtreeMatched));
-  const faded = Boolean(needle && !subtreeMatched);
+  const activeMatched = Boolean(activeSourceRef && (node.source_ref === activeSourceRef || children?.some((child) => child.activePath)));
+  const faded = Boolean((needle && !subtreeMatched) || (activeSourceRef && !activeMatched));
   const color = faded ? "#cbd5e1" : branchColor;
-  const backgroundColor = getNodeBackground(level, mode, branchIndex, matched);
+  const backgroundColor = getNodeBackground(level, mode, branchIndex, matched || activeMatched);
+  const parsed = parseFullNameDetails(fullName);
+  const tags = isLeaf ? detectTags(`${scenario} ${expected} ${fullName}`, mode, parsed).slice(0, 2) : [];
 
   return {
     ...node,
     name: displayName,
     children,
     level,
-    scenario: mode === "summary" ? trimText(scenario || node.name, 14) : scenario,
+    scenario: mode === "summary" ? summaryText(scenario || node.name) : scenario,
     expected,
     isLeaf,
     matched,
     subtreeMatched,
-    tags: mode === "summary" ? [] : isLeaf ? detectTags(`${scenario} ${expected}`) : [],
+    activePath: activeMatched,
+    tags,
+    tooltipDetails: parsed,
     fullName,
     displayName,
     itemStyle: { color, borderColor: color },
-    lineStyle: { color: faded ? "#d7dee8" : branchColor, width: mode === "summary" ? 1.5 : 1.35, curveness: 0.56 },
+    lineStyle: {
+      color: faded ? "rgba(203, 213, 225, 0.42)" : transparentize(branchColor, mode === "summary" ? 0.34 : 0.72),
+      width: activeMatched ? 1.9 : mode === "summary" ? 1.05 : 1.35,
+      curveness: mode === "summary" ? 0.34 : 0.56
+    },
     label: {
-      borderColor: matched ? "#f59e0b" : faded ? "#cbd5e1" : color,
+      borderColor: matched || activeMatched ? "#f59e0b" : faded ? "#d7dee8" : level === 0 ? "#1d4ed8" : transparentize(branchColor, 0.52),
       backgroundColor,
       color: level === 0 && mode === "summary" ? "#ffffff" : faded ? "#94a3b8" : "#0f172a",
       width: estimatePreviewWidth(displayName, level, isLeaf, mode),
       shadowColor: matched ? "rgba(245, 158, 11, 0.22)" : "rgba(15, 23, 42, 0.035)",
-      shadowBlur: matched ? 8 : 2
+      shadowBlur: matched || activeMatched ? 8 : isLeaf && mode === "summary" ? 5 : 2
     }
   };
 }
@@ -324,12 +352,52 @@ function labelFormatter(params: { data?: PreviewNode }) {
   if (!data) return "";
   if (data.level === 0) return `{root|${escapeRich(data.name)}}`;
   if (data.isLeaf) {
-    const tagText = data.tags?.length ? `{tag|${data.tags.join(" · ")}}\n` : "";
-    if (!data.tags?.length && data.displayName) return `{scene|${escapeRich(data.displayName)}}`;
-    const expected = data.expected ? `{expected|${escapeRich(data.expected)}}` : "{missing|缺少预期结果}";
-    return `${tagText}{scene|${escapeRich(data.scenario || data.name)}}\n${expected}`;
+    const tagText = data.tags?.length ? `{tag|${escapeRich(data.tags.join("  "))}}\n` : "";
+    const title = `{scene|${escapeRich(data.scenario || data.displayName || data.name)}}`;
+    if (data.expected) return `${tagText}${title}\n{expected|${escapeRich(summaryExpected(data.expected))}}`;
+    return `${tagText}${title}`;
   }
   return `{node|${escapeRich(data.name)}}`;
+}
+
+interface TooltipDetails {
+  title: string;
+  precondition: string;
+  action: string;
+  expected: string;
+  dimension: string;
+  designMethod: string;
+}
+
+function parseFullNameDetails(value: string): TooltipDetails {
+  const lines = value.split("\n").map((item) => item.trim()).filter(Boolean);
+  const get = (label: string) => {
+    const line = lines.find((item) => item.startsWith(`${label}：`) || item.startsWith(`${label}:`));
+    return line ? line.replace(new RegExp(`^${label}[：:]\\s*`), "").trim() : "";
+  };
+  const { scenario, expected } = splitScenarioExpected(lines[0] || value);
+  return {
+    title: scenario || lines[0] || value,
+    precondition: get("前置"),
+    action: get("触发"),
+    expected: get("预期") || expected,
+    dimension: get("维度"),
+    designMethod: get("方法") || get("设计方法"),
+  };
+}
+
+function formatTooltip(data?: PreviewNode) {
+  if (!data) return "";
+  const details = data.tooltipDetails || parseFullNameDetails(data.fullName || data.name || "");
+  const rows = [
+    ["标题", details.title || data.name],
+    ["维度", details.dimension],
+    ["设计方法", details.designMethod],
+    ["前置", details.precondition],
+    ["触发", details.action],
+    ["预期", details.expected],
+  ].filter(([, value]) => value && value !== "未提供");
+  return rows.map(([label, value]) => `<b>${escapeHtml(label)}：</b>${escapeHtml(value)}`).join("<br/>");
 }
 
 function escapeHtml(value: string) {
@@ -340,27 +408,58 @@ function escapeRich(value: string) {
   return escapeHtml(value).replace(/[{}]/g, "");
 }
 
-function detectTags(text: string) {
+function detectTags(text: string, mode: MindMapMode, details?: TooltipDetails) {
   const tags: string[] = [];
+  const dimension = normalizeTag(details?.dimension || text.match(/维度[:：]\s*([^\n]+)/)?.[1] || "");
+  const method = normalizeTag(details?.designMethod || text.match(/(?:设计方法|方法)[:：]\s*([^\n]+)/)?.[1] || "");
+  if (dimension) tags.push(dimension);
+  if (method && method !== dimension) tags.push(method);
+  if (mode === "summary" && tags.length >= 2) return tags.slice(0, 2);
   if (/APP|App|推送|同步|远程/i.test(text)) tags.push("APP");
   if (/HMI|显示|蜂鸣器|图标|按键/i.test(text)) tags.push("HMI");
   if (/边界|阈值|临界|上限|下限/i.test(text)) tags.push("边界");
   if (/异常|故障|报警|告警|断网|断电|保护/i.test(text)) tags.push("异常");
   if (/时序|延时|等待|保持|\d+\s*(s|秒|分钟|min)/i.test(text)) tags.push("时序");
-  return tags.slice(0, 2);
+  return Array.from(new Set(tags)).slice(0, 2);
+}
+
+function normalizeTag(value: string) {
+  const text = value.trim();
+  if (!text || text === "未提供") return "";
+  if (/边界/.test(text)) return "边界";
+  if (/异常|无效|错误/.test(text)) return "异常";
+  if (/状态迁移/.test(text)) return "状态";
+  if (/功能路径/.test(text)) return "功能";
+  if (/UI|文案|图标|显示/.test(text)) return "UI";
+  if (/多端|同步|一致/.test(text)) return "同步";
+  if (/可靠|稳定/.test(text)) return "稳定";
+  return trimText(text, 6);
+}
+
+function summaryExpected(value: string) {
+  return trimText(value.replace(/^预期[:：]\s*/, ""), 22);
+}
+
+function transparentize(hex: string, alpha: number) {
+  const normalized = hex.replace("#", "");
+  if (normalized.length !== 6) return hex;
+  const r = parseInt(normalized.slice(0, 2), 16);
+  const g = parseInt(normalized.slice(2, 4), 16);
+  const b = parseInt(normalized.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 function estimatePreviewWidth(text: string, level: number, isLeaf: boolean, mode: MindMapMode) {
   if (mode === "summary") {
     const limits = isLeaf
-      ? { min: 92, max: 146 }
+      ? { min: 220, max: 260 }
       : [
-          { min: 118, max: 140 },
-          { min: 82, max: 118 },
-          { min: 88, max: 132 },
-          { min: 92, max: 146 }
+          { min: 130, max: 156 },
+          { min: 140, max: 180 },
+          { min: 150, max: 190 },
+          { min: 150, max: 190 }
         ][Math.min(level, 3)];
-    return clamp(Math.ceil(visualLength(text) * 7.6 + 24), limits.min, limits.max);
+    return clamp(Math.ceil(visualLength(text) * (isLeaf ? 7.8 : 8.4) + (isLeaf ? 42 : 28)), limits.min, limits.max);
   }
 
   const limits = isLeaf
@@ -430,27 +529,27 @@ const richLabel = {
 
 const summaryRichLabel = {
   root: {
-    fontSize: 12,
-    fontWeight: 700,
+    fontSize: 13,
+    fontWeight: 800,
     color: "#ffffff",
-    lineHeight: 17
+    lineHeight: 18
   },
   node: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 700,
     color: "#0f172a",
-    lineHeight: 16
+    lineHeight: 17
   },
   scene: {
-    fontSize: 10,
-    fontWeight: 600,
+    fontSize: 12,
+    fontWeight: 650,
     color: "#0f172a",
-    lineHeight: 15
+    lineHeight: 16
   },
   expected: {
     fontSize: 10,
     color: "#64748b",
-    lineHeight: 14
+    lineHeight: 15
   },
   missing: {
     fontSize: 10,
@@ -458,13 +557,13 @@ const summaryRichLabel = {
     lineHeight: 14
   },
   tag: {
-    fontSize: 9,
+    fontSize: 10,
     color: "#2563eb",
     backgroundColor: "#eff6ff",
     borderColor: "#bfdbfe",
     borderWidth: 1,
     borderRadius: 4,
-    padding: [1, 4],
-    lineHeight: 14
+    padding: [1, 5],
+    lineHeight: 15
   }
 };

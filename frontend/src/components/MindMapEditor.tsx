@@ -552,6 +552,10 @@ function NodeDetailPanel({
   const names = getPathNamesById(tree, selectedId);
   const isLeaf = !node.children?.length;
   const { scenario, expected } = splitScenarioExpected(node.name);
+  const isGlobalRoot = names[0] === "冰箱软件测试点";
+  const moduleName = isGlobalRoot ? names[1] : names[0];
+  const subModuleName = isGlobalRoot ? names[2] : names[1];
+  const categoryName = isGlobalRoot ? names[3] : names[2];
 
   return (
     <aside className="node-detail-panel">
@@ -559,9 +563,9 @@ function NodeDetailPanel({
       {isLeaf ? (
         <Space direction="vertical" size="middle" className="drawer-stack">
           <Descriptions size="small" column={1} bordered>
-            <Descriptions.Item label="功能模块">{names[1] || "-"}</Descriptions.Item>
-            <Descriptions.Item label="子功能">{names[2] || "-"}</Descriptions.Item>
-            <Descriptions.Item label="测试类别">{names[3] || "-"}</Descriptions.Item>
+            <Descriptions.Item label="功能模块">{moduleName || "-"}</Descriptions.Item>
+            <Descriptions.Item label="子功能">{subModuleName || "-"}</Descriptions.Item>
+            <Descriptions.Item label="测试类别">{categoryName || "-"}</Descriptions.Item>
           </Descriptions>
           <div>
             <div className="field-label">测试场景</div>

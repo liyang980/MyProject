@@ -93,9 +93,11 @@ class GeneratedTestPoint(BaseModel):
     id: str
     module: str
     section: str
+    group: str = ""
     folder: str
     title: str
     dimension: str = "正常功能"
+    designMethod: str = "功能路径测试"
     description: str = ""
     briefPrecondition: str = ""
     briefAction: str = ""
@@ -113,6 +115,7 @@ class ParseSummary(BaseModel):
     testPointCount: int = 0
     riskWarnings: list[str] = Field(default_factory=list)
     needConfirmItems: list[str] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
 
 
 class GenerateTestPointsResponse(BaseModel):
@@ -139,4 +142,4 @@ class GenerateTestCasesRequest(BaseModel):
 
 class GenerateTestCasesResponse(BaseModel):
     cases: list[dict] = Field(default_factory=list)
-    summary: dict | str = Field(default_factory=dict)
+    summary: dict[str, int | str] | str = Field(default_factory=dict)

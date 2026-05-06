@@ -11,7 +11,16 @@ async function postJson<T>(url: string, payload: unknown): Promise<T> {
   });
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(text || response.statusText);
+    let detail = "";
+    try {
+      const parsed = JSON.parse(text) as { detail?: unknown };
+      if (typeof parsed.detail === "string" && parsed.detail.trim()) {
+        detail = parsed.detail;
+      }
+    } catch {
+      detail = "";
+    }
+    throw new Error(detail || text || response.statusText);
   }
   return response.json() as Promise<T>;
 }

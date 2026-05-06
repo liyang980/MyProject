@@ -22,6 +22,7 @@ export function ensureTreeIds(tree: TreeNode): TreeNode {
       id,
       name: node.name,
       source_ref: node.source_ref,
+      fullName: node.fullName,
       children: node.children?.map(walk)
     };
   };

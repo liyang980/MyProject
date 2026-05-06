@@ -23,9 +23,11 @@ HEADERS = [
     "Expected Result",
     "Execution Estimate",
     "Man-hour Estimate",
+    "Status",
+    "Quality Warnings",
 ]
 
-WIDTHS = [12, 14, 30, 36, 16, 14, 38, 42, 50, 18, 18]
+WIDTHS = [12, 14, 30, 36, 16, 14, 38, 42, 50, 18, 18, 14, 34]
 TRIGGER_WORDS = [
     "点击",
     "开启",
@@ -58,6 +60,8 @@ class TestCase:
     expected_result: str
     execution_estimate: str
     man_hour_estimate: str
+    status: str = "已生成"
+    quality_warnings: str = ""
 
     def as_row(self) -> list[str]:
         return [
@@ -72,6 +76,8 @@ class TestCase:
             self.expected_result,
             self.execution_estimate,
             self.man_hour_estimate,
+            self.status,
+            self.quality_warnings,
         ]
 
     def as_dict(self) -> dict[str, str]:
@@ -114,6 +120,8 @@ def flatten_tree_to_cases(tree_data: TreeNode) -> list[dict[str, str]]:
             expected_result=infer_expected_result(raw_case, steps),
             execution_estimate=execution_estimate,
             man_hour_estimate=man_hour_estimate,
+            status="已生成",
+            quality_warnings="",
         )
         cases.append(case.as_dict())
 
@@ -328,7 +336,7 @@ def export_cases_to_excel(cases: list[dict[str, str]]) -> bytes:
         max_lines = 1
         for cell in row:
             cell.border = border
-            cell.alignment = Alignment(vertical="top", wrap_text=cell.column in {7, 8, 9})
+            cell.alignment = Alignment(vertical="top", wrap_text=cell.column in {7, 8, 9, 13})
             value = str(cell.value or "")
             max_lines = max(max_lines, value.count("\n") + 1)
         ws.row_dimensions[row[0].row].height = max(18, min(130, max_lines * 16))

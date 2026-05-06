@@ -7,6 +7,7 @@ export interface TreeNode {
   id?: string;
   name: string;
   source_ref?: string | null;
+  fullName?: string;
   children?: TreeNode[] | null;
 }
 
@@ -46,6 +47,8 @@ export interface ExportPreviewRow {
   "Expected Result": string;
   "Execution Estimate": string;
   "Man-hour Estimate": string;
+  Status?: string;
+  "Quality Warnings"?: string;
 }
 
 export interface ExportPreviewResponse {
@@ -84,12 +87,14 @@ export interface TestPointOption {
   fullText: string;
   module: string;
   section?: string;
+  group?: string;
   folder?: string;
   category: string;
   priority: CasePriority;
   path: number[];
   pathNames: string[];
   dimension?: string;
+  designMethod?: string;
   description?: string;
   briefPrecondition?: string;
   briefAction?: string;
@@ -129,6 +134,7 @@ export interface ParseSummary {
   testPointCount: number;
   riskWarnings: string[];
   needConfirmItems: string[];
+  suggestions?: string[];
 }
 
 export interface TestPointGenerateResponse {
