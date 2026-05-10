@@ -28,8 +28,8 @@ const BRANCH_GAP = 26;
 const LEVEL_SIZE_LIMITS = [
   { min: 180, max: 220 },
   { min: 140, max: 220 },
-  { min: 160, max: 260 },
-  { min: 140, max: 220 },
+  { min: 176, max: 300 },
+  { min: 200, max: 340 },
   { min: 280, max: 420 }
 ];
 
@@ -46,6 +46,7 @@ interface NodeMetric {
 }
 
 export function treeToFlow(treeData: TreeNode, collapsedIds = new Set<string>()): { nodes: MindmapFlowNode[]; edges: Edge[]; tree: TreeNode } {
+  // 布局分两步：先统计每个节点尺寸，再根据子树中心计算坐标。
   const tree = ensureTreeIds(treeData);
   const nodes: MindmapFlowNode[] = [];
   const edges: Edge[] = [];
@@ -57,7 +58,14 @@ export function treeToFlow(treeData: TreeNode, collapsedIds = new Set<string>())
     const allChildren = node.children || [];
     const collapsed = Boolean(node.id && collapsedIds.has(node.id));
     const visibleChildren = collapsed ? [] : allChildren;
-    const { scenario, expected } = splitScenarioExpected(node.name);
+    let { scenario, expected } = splitScenarioExpected(node.name);
+    if (!expected && node.fullName) {
+      const line = node.fullName.split("\n").find((item) => item.startsWith("预期："));
+      if (line) {
+        const value = line.replace(/^预期：/, "").trim();
+        if (value && value !== "未提供") expected = value;
+      }
+    }
     const isLeaf = allChildren.length === 0;
     const { width, height } = estimateNodeSize({
       level,
@@ -137,6 +145,7 @@ export function treeToFlow(treeData: TreeNode, collapsedIds = new Set<string>())
 }
 
 export function flowToTree(nodes: Node[], edges: Edge[]): TreeNode | null {
+  // 保存时按 React Flow 边关系重建树，并用 y 坐标恢复同级节点顺序。
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const childIds = new Set(edges.map((edge) => edge.target));
   const root = nodes.find((node) => !childIds.has(node.id));
@@ -183,9 +192,14 @@ function estimateNodeSize({
   collapsed: boolean;
   childCount: number;
 }) {
+  // 中文字符按更宽视觉长度估算，减少节点文字溢出和频繁换行。
   const limits = LEVEL_SIZE_LIMITS[Math.min(level, LEVEL_SIZE_LIMITS.length - 1)];
   const widthText = isLeaf ? `${scenario} ${expected}` : name;
-  const width = clamp(Math.ceil(visualLength(widthText) * (isLeaf ? 8.2 : 10.5) + (isLeaf ? 44 : 42)), limits.min, limits.max);
+  const width = clamp(
+    Math.ceil(visualLength(widthText) * (isLeaf ? 8.85 : 10.5) + (isLeaf ? 56 : 42)),
+    limits.min,
+    limits.max
+  );
 
   if (isLeaf) {
     const scenarioLines = estimateLines(scenario, Math.max(16, Math.floor((width - 34) / 14)));

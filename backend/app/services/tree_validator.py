@@ -13,6 +13,7 @@ class TreeValidationError(ValueError):
 
 
 def parse_tree_from_output(raw: str) -> TreeNode:
+    # 入口函数：先抽取 JSON，再规范化为四级 TreeNode。
     data = extract_json_object(raw)
     return normalize_tree(data)
 
@@ -52,6 +53,7 @@ def extract_json_object(raw: str) -> dict[str, Any]:
 
 
 def normalize_tree(data: dict[str, Any]) -> TreeNode:
+    # 统一根节点名称，避免模型输出不同项目名影响前端展示和导出。
     normalized = _normalize_node(data, level=0)
     normalized["name"] = "冰箱功能测试点"
     tree = TreeNode.model_validate(normalized)
@@ -60,6 +62,7 @@ def normalize_tree(data: dict[str, Any]) -> TreeNode:
 
 
 def validate_four_level_tree(tree: TreeNode) -> TreeNode:
+    # Excel 导出要求根节点下刚好四级业务结构，叶子节点承载“测试场景：预期”。
     if not tree.name.strip():
         raise TreeValidationError("根节点名称不能为空")
     if not tree.children:
@@ -103,6 +106,7 @@ def flatten_tree(tree: TreeNode) -> list[dict[str, str]]:
 
 
 def tree_to_markdown(tree: TreeNode) -> str:
+    # 前端复制 Markdown 与后端导出 Markdown 共用该缩进格式。
     lines: list[str] = []
 
     def walk(node: TreeNode, depth: int) -> None:

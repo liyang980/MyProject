@@ -1,8 +1,9 @@
 /**
  * 从测试树提取测试点并生成表格用例：优先级/类型/步骤/预期等启发式推断。
  */
+import ExcelJS from "exceljs";
 import type { CasePriority, ExportPreviewResponse, ExportPreviewRow, TestCaseItem, TestPointOption, TreeNode } from "../types";
-import { TEST_SCOPE, classifyProjectModule, inferProjectCaseType } from "../config/project";
+import { classifyProjectModule, inferProjectCaseType } from "../config/project";
 import { splitScenarioExpected } from "./tree";
 
 const triggerWords = ["点击", "开启", "关闭", "设置", "切换", "修改", "断开", "恢复", "断电", "上电", "等待", "拔插", "触发", "下发指令"];
@@ -12,6 +13,7 @@ export function buildCaseListFromTree(tree: TreeNode): TestCaseItem[] {
 }
 
 export function extractTestPoints(tree: TreeNode): TestPointOption[] {
+  // 从导图叶子节点抽取测试点，保留路径用于后续生成 Folder 和模块筛选。
   const points: TestPointOption[] = [];
   const walk = (node: TreeNode, pathNames: string[], indexPath: number[]) => {
     if (node.children?.length) {
@@ -42,6 +44,7 @@ export function extractTestPoints(tree: TreeNode): TestPointOption[] {
 }
 
 export function buildCaseListFromTestPoints(points: TestPointOption[]): TestCaseItem[] {
+  // Mock/兜底用例生成：真实 DeepSeek 结果会从 API 返回后再归一化。
   return points.map((point, index) => {
     const { scenario, expected } = splitTitleExpected(point.fullText);
     const title = scenario || point.title;
@@ -52,8 +55,8 @@ export function buildCaseListFromTestPoints(points: TestPointOption[]): TestCase
 
     return {
       id: `case_${index + 1}_${point.path.join("_")}`,
-      module: recognition.testScope || TEST_SCOPE,
-      section: recognition.primaryModule,
+      module: recognition.primaryModule,
+      section: recognition.secondaryModule,
       folder,
       title,
       type: inferCaseType(text),
@@ -108,11 +111,11 @@ export function inferSteps(title: string, folder: string, category: string) {
   const text = `${folder} ${category} ${title}`;
   if (/小爱|语音/.test(text)) return ["打开小爱同学", "下发冰箱控制语音指令", "观察冰箱和 APP 状态"].map(numberLine).join("\n");
   if (/推送|提醒/.test(text)) return ["进入目标测试状态", "触发推送条件", "查看 APP 消息提醒"].map(numberLine).join("\n");
-  if (/显示板|HMI|按键|组合键|解锁/.test(text)) return ["确认显示板处于正常显示状态", `在显示板执行${title}`, "观察显示状态和蜂鸣器反馈"].map(numberLine).join("\n");
+  if (/显示板|HMI|按键|组合键|解锁/.test(text)) return ["确认显示板处于正常显示状态", `执行与“${title}”对应的按键或状态触发动作`, "观察显示屏状态"].map(numberLine).join("\n");
   if (/OTA|升级/.test(text)) return ["进入 OTA 升级入口", "触发升级或异常升级条件", "等待升级流程结束并检查版本"].map(numberLine).join("\n");
   if (/断网/.test(text)) return ["确认设备联网且 APP 已绑定", "断开网络连接", "恢复网络并观察状态同步"].map(numberLine).join("\n");
   if (/断电/.test(text)) return ["确认冰箱处于目标运行状态", "执行断电并重新上电", "观察功能恢复状态"].map(numberLine).join("\n");
-  return ["进入对应功能页面或测试状态", `执行${title}`, "观察设备、APP、显示板状态是否符合预期"].map(numberLine).join("\n");
+  return ["进入对应功能页面或测试状态", `按测试点描述执行具体操作`, "观察设备、APP、显示板状态是否符合预期"].map(numberLine).join("\n");
 }
 
 export function inferExpectedResult(rawExpected: string, stepsText: string) {
@@ -135,6 +138,7 @@ export function findTriggerStepIndexes(steps: string[]) {
 }
 
 export function analyzeCaseQuality(cases: TestCaseItem[]) {
+  // 前端质量检查只提示风险，不阻断用户查看、编辑或导出。
   const titleCounts = new Map<string, number>();
   cases.forEach((item) => titleCounts.set(item.title, (titleCounts.get(item.title) || 0) + 1));
   const missingPreconditions = cases.filter((item) => !item.preconditions.trim()).length;
@@ -185,19 +189,40 @@ export function caseToExportRow(item: TestCaseItem, index = 0): ExportPreviewRow
     Steps: item.steps,
     "Expected Result": item.expectedResult,
     "Execution Estimate": item.executionEstimate,
-    "Man-hour Estimate": item.manHourEstimate
+    "Man-hour Estimate": item.manHourEstimate,
+    Status: item.status,
+    "Quality Warnings": item.qualityWarnings?.join("\n") || ""
   };
 }
 
-export function exportCasesAsExcel(cases: TestCaseItem[]) {
-  const headers = ["Module", "Section", "Folder", "Title", "Type", "Priority", "Preconditions", "Steps", "Expected Result", "Execution Estimate", "Man-hour Estimate"];
+export async function exportCasesAsExcel(cases: TestCaseItem[]) {
+  // Excel 表头必须与平台交付格式保持一致，且导出为标准 xlsx。
+  const headers = ["Module", "Section", "Folder", "Title", "Type", "Priority", "Preconditions", "Steps", "Expected Result", "Execution Estimate", "Man-hour Estimate", "Status", "Quality Warnings"];
   const rows = cases.map(caseToExportRow);
-  const htmlRows = [
-    `<tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("")}</tr>`,
-    ...rows.map((row) => `<tr>${headers.map((header) => `<td>${escapeHtml(String(row[header as keyof ExportPreviewRow] ?? ""))}</td>`).join("")}</tr>`)
-  ];
-  const html = `<html><head><meta charset="UTF-8" /></head><body><table>${htmlRows.join("")}</table></body></html>`;
-  const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8" });
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Sheet1");
+  sheet.addRow(headers);
+  rows.forEach((row) => {
+    sheet.addRow(headers.map((header) => String(row[header as keyof ExportPreviewRow] ?? "")));
+  });
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+  sheet.getRow(1).font = { bold: true };
+  sheet.getRow(1).alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+  const widths = [16, 18, 30, 36, 18, 14, 38, 42, 50, 18, 18, 14, 34];
+  widths.forEach((width, index) => {
+    sheet.getColumn(index + 1).width = width;
+  });
+  sheet.eachRow((row, rowIndex) => {
+    row.eachCell((cell, colNumber) => {
+      cell.alignment = { vertical: "top", wrapText: [7, 8, 9, 13].includes(colNumber) };
+    });
+    if (rowIndex > 1) {
+      const maxLines = Math.max(...[7, 8, 9, 13].map((col) => String(row.getCell(col).value || "").split("\n").length));
+      row.height = Math.max(18, Math.min(130, maxLines * 16));
+    }
+  });
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -219,8 +244,4 @@ function expectedMatchesSteps(stepsText: string, expectedText: string) {
 
 function caseText(item: TestCaseItem) {
   return `${item.folder} ${item.title} ${item.preconditions} ${item.steps} ${item.expectedResult}`;
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br />");
 }

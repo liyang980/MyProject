@@ -23,9 +23,11 @@ HEADERS = [
     "Expected Result",
     "Execution Estimate",
     "Man-hour Estimate",
+    "Status",
+    "Quality Warnings",
 ]
 
-WIDTHS = [12, 14, 30, 36, 16, 14, 38, 42, 50, 18, 18]
+WIDTHS = [12, 14, 30, 36, 16, 14, 38, 42, 50, 18, 18, 14, 34]
 TRIGGER_WORDS = [
     "点击",
     "开启",
@@ -47,6 +49,8 @@ TRIGGER_WORDS = [
 
 @dataclass
 class TestCase:
+    """后端导出用例行对象，字段顺序与 HEADERS 一一对应。"""
+
     module: str
     section: str
     folder: str
@@ -58,6 +62,8 @@ class TestCase:
     expected_result: str
     execution_estimate: str
     man_hour_estimate: str
+    status: str = "已生成"
+    quality_warnings: str = ""
 
     def as_row(self) -> list[str]:
         return [
@@ -72,6 +78,8 @@ class TestCase:
             self.expected_result,
             self.execution_estimate,
             self.man_hour_estimate,
+            self.status,
+            self.quality_warnings,
         ]
 
     def as_dict(self) -> dict[str, str]:
@@ -79,6 +87,7 @@ class TestCase:
 
 
 def flatten_tree_to_cases(tree_data: TreeNode) -> list[dict[str, str]]:
+    # 四级树叶子节点转用例行：路径提供模块/分组，叶子名称提供标题和预期。
     cases: list[dict[str, str]] = []
 
     def walk(node: TreeNode, path: list[str]) -> None:
@@ -114,6 +123,8 @@ def flatten_tree_to_cases(tree_data: TreeNode) -> list[dict[str, str]]:
             expected_result=infer_expected_result(raw_case, steps),
             execution_estimate=execution_estimate,
             man_hour_estimate=man_hour_estimate,
+            status="已生成",
+            quality_warnings="",
         )
         cases.append(case.as_dict())
 
@@ -174,6 +185,7 @@ def infer_preconditions(case: dict[str, str]) -> str:
 
 
 def infer_steps(case: dict[str, str]) -> str:
+    # 按关键词生成可执行步骤，避免导出只有测试点标题而不可落地。
     title = case.get("title", "")
     text = _case_text(case)
 
@@ -238,6 +250,7 @@ def infer_steps(case: dict[str, str]) -> str:
 
 
 def infer_expected_result(case: dict[str, str], steps: str) -> str:
+    # 预期结果尽量与触发步骤编号对应，便于测试人员逐步执行。
     raw_expected = case.get("expected_result", "").strip()
     title = case.get("title", "")
     if not raw_expected:
@@ -305,6 +318,7 @@ def infer_estimate(case: dict[str, str]) -> tuple[str, str]:
 
 
 def export_cases_to_excel(cases: list[dict[str, str]]) -> bytes:
+    # 统一 Excel 样式：冻结表头、自动换行、按内容估算行高。
     wb = Workbook()
     ws = wb.active
     ws.title = "Sheet1"
@@ -328,7 +342,7 @@ def export_cases_to_excel(cases: list[dict[str, str]]) -> bytes:
         max_lines = 1
         for cell in row:
             cell.border = border
-            cell.alignment = Alignment(vertical="top", wrap_text=cell.column in {7, 8, 9})
+            cell.alignment = Alignment(vertical="top", wrap_text=cell.column in {7, 8, 9, 13})
             value = str(cell.value or "")
             max_lines = max(max_lines, value.count("\n") + 1)
         ws.row_dimensions[row[0].row].height = max(18, min(130, max_lines * 16))

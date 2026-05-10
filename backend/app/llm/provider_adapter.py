@@ -27,6 +27,7 @@ class MockAIProvider(BaseAIProvider):
     model = "mock"
 
     async def generate_test_tree(self, document_text: str, custom_prompt: str = "") -> dict[str, Any]:
+        # Mock 模式仅用于本地演示和无 Key 调试，返回固定项目范围示例树。
         root = _project_scope_mock_tree()
         raw = json.dumps(root.model_dump(exclude_none=True), ensure_ascii=False)
         return _success(raw, parse_tree_from_output(raw), self.name, self.model)
@@ -57,6 +58,7 @@ class DeepSeekProvider(BaseAIProvider):
         self.model = settings.deepseek_model
 
     async def generate_test_tree(self, document_text: str, custom_prompt: str = "") -> dict[str, Any]:
+        # DeepSeek 走 OpenAI 兼容接口；异常会转成前端可展示的失败消息。
         if not settings.deepseek_api_key:
             return _failure(
                 "DeepSeek API Key 未配置，请在 backend/.env 中配置 DEEPSEEK_API_KEY",
@@ -104,6 +106,7 @@ class DeepSeekProvider(BaseAIProvider):
 
 
 def get_provider(provider_name: str | None = None) -> BaseAIProvider:
+    # 前端可临时指定 provider；未指定时使用环境变量中的默认配置。
     selected = (provider_name or settings.active_ai_provider or "mock").strip().lower()
     if selected == "deepseek":
         return DeepSeekProvider()
@@ -115,7 +118,7 @@ def parse_json_tree(raw: str) -> TreeNode:
 
 
 def _success(raw: str, tree: TreeNode, provider: str, model: str) -> dict[str, Any]:
-    return {
+    return { 
         "success": True,
         "tree_data": tree,
         "raw_output": raw,

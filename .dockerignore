@@ -1,0 +1,12 @@
+.git
+.env
+.env.production
+backend/.env
+backend/.venv
+backend/data
+data
+logs
+frontend/node_modules
+frontend/dist
+__pycache__
+*.pyc

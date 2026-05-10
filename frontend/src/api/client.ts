@@ -3,17 +3,41 @@
  * `VITE_API_BASE` 为空则请求同源（开发时常由 Vite 代理到后端）。
  */
 import type { AIProvider, ExportPreviewResponse, GenerateResponse, ParseResult, TreeNode } from "../types";
+import { authHeaders, clearAuthToken } from "./auth";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
 /** JSON API 统一请求，非 2xx 时抛出带响应正文的 Error。 */
 async function request<T>(url: string, options: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${url}`, options);
+  const response = await fetch(`${API_BASE}${url}`, withAuth(options));
+  if (response.status === 401) clearAuthToken();
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(text || response.statusText);
+    throw new Error(readErrorDetail(text) || response.statusText);
   }
   return response.json() as Promise<T>;
+}
+
+function withAuth(options: RequestInit): RequestInit {
+  // 保留调用方传入的 headers，再补充鉴权头，避免 FormData 请求被强行设置 Content-Type。
+  return {
+    ...options,
+    headers: {
+      ...authHeaders(),
+      ...(options.headers || {})
+    }
+  };
+}
+
+function readErrorDetail(text: string) {
+  // FastAPI 错误常见格式为 {"detail": "..."}，这里提取为用户可读提示。
+  try {
+    const parsed = JSON.parse(text) as { detail?: unknown };
+    if (typeof parsed.detail === "string" && parsed.detail.trim()) return parsed.detail;
+  } catch {
+    return text;
+  }
+  return text;
 }
 
 export function parseText(text: string) {
@@ -25,6 +49,7 @@ export function parseText(text: string) {
 }
 
 export function parseFile(file: File) {
+  // 文件上传使用 FormData，由浏览器自动生成 multipart boundary。
   const form = new FormData();
   form.append("file", file);
   return request<ParseResult>("/api/parse/file", { method: "POST", body: form });
@@ -55,12 +80,14 @@ export function previewExcel(treeData: TreeNode) {
 }
 
 export async function downloadExcel(treeData: TreeNode) {
-  const response = await fetch(`${API_BASE}/api/export`, {
+  // 后端流式返回 xlsx，文件名优先读取 Content-Disposition。
+  const response = await fetch(`${API_BASE}/api/export`, withAuth({
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ tree_data: treeData })
-  });
-  if (!response.ok) throw new Error(await response.text());
+  }));
+  if (response.status === 401) clearAuthToken();
+  if (!response.ok) throw new Error(readErrorDetail(await response.text()));
   const blob = await response.blob();
   const disposition = response.headers.get("Content-Disposition") || "";
   const match = disposition.match(/filename\*=UTF-8''([^;]+)/);
@@ -74,11 +101,12 @@ export async function downloadExcel(treeData: TreeNode) {
 }
 
 export async function exportMarkdown(treeData: TreeNode) {
-  const response = await fetch(`${API_BASE}/api/export/markdown`, {
+  const response = await fetch(`${API_BASE}/api/export/markdown`, withAuth({
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ tree_data: treeData, file_name: "fridge-testpoints.md" })
-  });
-  if (!response.ok) throw new Error(await response.text());
+  }));
+  if (response.status === 401) clearAuthToken();
+  if (!response.ok) throw new Error(readErrorDetail(await response.text()));
   return response.text();
 }

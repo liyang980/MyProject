@@ -64,6 +64,7 @@ export default function MindMapEditor(props: Props) {
 }
 
 function MindMapEditorInner({ tree, onChange, onClose, onExportExcel }: Props & { tree: TreeNode }) {
+  // 编辑器维护一份草稿树，保存/增删改时再同步给主页面。
   const [draftTree, setDraftTree] = useState<TreeNode>(() => ensureTreeIds(tree));
   const [selectedId, setSelectedId] = useState<string>((tree.id || ensureTreeIds(tree).id) as string);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -75,6 +76,7 @@ function MindMapEditorInner({ tree, onChange, onClose, onExportExcel }: Props & 
 
   const commit = useCallback(
     (next: TreeNode, nextSelectedId = selectedId) => {
+      // 所有结构变更都走 commit，统一处理撤销栈、选中节点、本地暂存。
       const normalized = ensureTreeIds(next);
       setPast((items) => [...items.slice(-30), draftTree]);
       setFuture([]);
@@ -93,6 +95,7 @@ function MindMapEditorInner({ tree, onChange, onClose, onExportExcel }: Props & 
   }, [draftTree, onChange]);
 
   const undo = useCallback(() => {
+    // 撤销/重做只管理树结构，不管理右键菜单或折叠状态这类视图状态。
     setPast((items) => {
       const previous = items[items.length - 1];
       if (!previous) return items;
@@ -139,6 +142,7 @@ function MindMapEditorInner({ tree, onChange, onClose, onExportExcel }: Props & 
 
   const deleteNodeWithConfirm = useCallback(
     (id: string) => {
+      // 删除有子节点的分支需要二次确认，避免误删整组测试点。
       if (id === draftTree.id) {
         message.warning("根节点不能删除");
         return;
@@ -210,6 +214,7 @@ function MindMapEditorInner({ tree, onChange, onClose, onExportExcel }: Props & 
 
   const { nodes, edges } = useMemo(() => treeToFlow(draftTree, collapsedIds), [draftTree, collapsedIds]);
   const highlightedEdges = useMemo(
+    // 高亮与当前节点相连的边，帮助用户在大图里定位上下文。
     (): Edge[] =>
       edges.map((edge) => {
         const related = edge.source === selectedId || edge.target === selectedId;
@@ -428,6 +433,7 @@ function MindMapEditorInner({ tree, onChange, onClose, onExportExcel }: Props & 
 }
 
 function MindmapFlowNode({ data }: NodeProps) {
+  // 自定义节点负责展示名称、风险标签和展开状态，编辑输入在节点内部完成。
   const nodeData = data as MindmapNodeData & {
     editing?: boolean;
     selected?: boolean;
@@ -552,6 +558,10 @@ function NodeDetailPanel({
   const names = getPathNamesById(tree, selectedId);
   const isLeaf = !node.children?.length;
   const { scenario, expected } = splitScenarioExpected(node.name);
+  const isGlobalRoot = names[0] === "冰箱软件测试点";
+  const moduleName = isGlobalRoot ? names[1] : names[0];
+  const subModuleName = isGlobalRoot ? names[2] : names[1];
+  const categoryName = isGlobalRoot ? names[3] : names[2];
 
   return (
     <aside className="node-detail-panel">
@@ -559,9 +569,9 @@ function NodeDetailPanel({
       {isLeaf ? (
         <Space direction="vertical" size="middle" className="drawer-stack">
           <Descriptions size="small" column={1} bordered>
-            <Descriptions.Item label="功能模块">{names[1] || "-"}</Descriptions.Item>
-            <Descriptions.Item label="子功能">{names[2] || "-"}</Descriptions.Item>
-            <Descriptions.Item label="测试类别">{names[3] || "-"}</Descriptions.Item>
+            <Descriptions.Item label="功能模块">{moduleName || "-"}</Descriptions.Item>
+            <Descriptions.Item label="子功能">{subModuleName || "-"}</Descriptions.Item>
+            <Descriptions.Item label="测试类别">{categoryName || "-"}</Descriptions.Item>
           </Descriptions>
           <div>
             <div className="field-label">测试场景</div>

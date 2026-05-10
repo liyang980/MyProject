@@ -34,6 +34,20 @@ class FeishuParseRequest(BaseModel):
     url: str
 
 
+class LoginRequest(BaseModel):
+    password: str
+
+
+class LoginResponse(BaseModel):
+    token: str
+    expires_in: int
+
+
+class AuthStatusResponse(BaseModel):
+    enabled: bool
+    configured: bool
+
+
 class TreeNode(BaseModel):
     """四级测试点树节点：根→模块→子模块→场景→叶子「场景：预期」。"""
     id: str | None = None
@@ -81,3 +95,65 @@ class ExportPreviewResponse(BaseModel):
     total: int
     priority_counts: dict[str, int]
     empty_expected_count: int
+
+
+class GenerateTestPointsRequest(BaseModel):
+    requirementText: str
+    extraRequirement: str = ""
+    model: str = "DeepSeek"
+
+
+class GeneratedTestPoint(BaseModel):
+    id: str
+    module: str
+    section: str
+    group: str = ""
+    folder: str
+    title: str
+    dimension: str = "正常功能"
+    designMethod: str = "功能路径测试"
+    description: str = ""
+    briefPrecondition: str = ""
+    briefAction: str = ""
+    briefExpected: str = ""
+    suggestedType: str = "Functionality"
+    suggestedPriority: str = "P1-Medium"
+    sourceRequirement: str = ""
+    needConfirm: bool = False
+    confirmNote: str = ""
+    selected: bool = True
+
+
+class ParseSummary(BaseModel):
+    moduleCount: int = 0
+    testPointCount: int = 0
+    riskWarnings: list[str] = Field(default_factory=list)
+    needConfirmItems: list[str] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
+
+
+class GenerateTestPointsResponse(BaseModel):
+    moduleTree: TreeNode
+    testPoints: list[GeneratedTestPoint] = Field(default_factory=list)
+    parseSummary: ParseSummary
+
+
+class GenerationConfig(BaseModel):
+    caseTypes: list[str] = Field(default_factory=list)
+    priorityRange: list[str] = Field(default_factory=list)
+    stepStyle: str = "detailed"
+    languageStyle: str = "strict_spec"
+    strictToRequirement: bool = True
+
+
+class GenerateTestCasesRequest(BaseModel):
+    requirementText: str = ""
+    extraRequirement: str = ""
+    selectedTestPoints: list[GeneratedTestPoint] = Field(default_factory=list)
+    generationConfig: GenerationConfig = Field(default_factory=GenerationConfig)
+    model: str = "DeepSeek"
+
+
+class GenerateTestCasesResponse(BaseModel):
+    cases: list[dict] = Field(default_factory=list)
+    summary: dict[str, int | str] | str = Field(default_factory=dict)

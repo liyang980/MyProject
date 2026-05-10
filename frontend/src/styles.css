@@ -2,13 +2,87 @@
   box-sizing: border-box;
 }
 
+:root {
+  --app-bg: #f8fafc;
+  --app-primary: #3b82f6;
+  --app-primary-soft: #eff6ff;
+  --app-card-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  --app-border: #e2e8f0;
+}
+
+/* 全局基础样式：统一字体、背景和盒模型。 */
 body {
   margin: 0;
   color: #0f172a;
-  background: #f5f7fa;
+  background: var(--app-bg);
   font-family: Inter, "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+button,
+.ant-btn,
+.ant-segmented,
+.ant-select-selector,
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-upload,
+.ant-table-row {
+  transition: all 0.2s ease;
+}
+
+.ant-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* 登录页：团队内网版启用口令时显示。 */
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--app-bg);
+}
+
+.auth-loading {
+  background: var(--app-bg);
+}
+
+.auth-panel {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  border: 1px solid #dbe4ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: var(--app-card-shadow);
+}
+
+.auth-panel h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.auth-panel p {
+  margin: -6px 0 2px;
+  color: #64748b;
+}
+
+.auth-mark {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: var(--app-primary);
+  background: var(--app-primary-soft);
+}
+
+/* 应用外壳与顶部导航。 */
 .app-shell {
   min-height: 100vh;
 }
@@ -20,15 +94,20 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
-  background: #ffffff;
-  border-bottom: 1px solid #dbe4ef;
+  background: rgba(255, 255, 255, 0.78);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   min-height: 58px;
   padding: 0 18px;
-  border-bottom-color: #e5e7eb;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  border-bottom-color: rgba(226, 232, 240, 0.72);
+  box-shadow: var(--app-card-shadow);
 }
 
 .brand-block {
@@ -57,9 +136,9 @@ body {
   justify-content: center;
   border: 1.5px solid #bfdbfe;
   border-radius: 8px;
-  color: #2563eb;
-  background: #eff6ff;
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.08);
+  color: var(--app-primary);
+  background: var(--app-primary-soft);
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.08);
 }
 
 .module-nav {
@@ -90,11 +169,12 @@ body {
 }
 
 .module-nav button:hover {
-  color: #2563eb;
+  color: var(--app-primary);
+  transform: translateY(-1px);
 }
 
 .module-nav button.active {
-  color: #2563eb;
+  color: var(--app-primary);
   background: transparent;
 }
 
@@ -106,7 +186,7 @@ body {
   bottom: 0;
   height: 3px;
   border-radius: 999px 999px 0 0;
-  background: #2563eb;
+  background: var(--app-primary);
 }
 
 .top-status {
@@ -125,9 +205,10 @@ body {
 .app-content {
   min-height: calc(100vh - 58px);
   padding: 10px 12px;
-  background: #f5f7fa;
+  background: var(--app-bg);
 }
 
+/* 规格解析页：左侧输入、中间分析、右侧测试点导图。 */
 .spec-page {
   display: grid;
   grid-template-columns: minmax(340px, 380px) minmax(0, 1fr);
@@ -140,8 +221,9 @@ body {
 .placeholder-page,
 .case-workspace {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
+  box-shadow: var(--app-card-shadow);
 }
 
 .spec-input-card {
@@ -190,7 +272,7 @@ body {
 }
 
 .status-loading {
-  color: #2563eb;
+  color: var(--app-primary);
 }
 
 .status-success {
@@ -206,6 +288,7 @@ body {
   padding-top: 14px;
 }
 
+/* 解析结果摘要、风险提示和建议卡片。 */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(116px, 1fr));
@@ -214,9 +297,10 @@ body {
 
 .summary-grid .ant-statistic {
   padding: 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   background: #ffffff;
+  box-shadow: var(--app-card-shadow);
 }
 
 .summary-grid .ant-statistic-title {
@@ -298,7 +382,7 @@ body {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
-  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.028);
+  box-shadow: var(--app-card-shadow);
 }
 
 .spec-input-card.spec-column-card {
@@ -318,7 +402,7 @@ body {
 
 .spec-upload-box .ant-upload-drag-icon {
   margin-bottom: 6px;
-  color: #2563eb;
+  color: var(--app-primary);
 }
 
 .spec-upload-box .ant-upload-text {
@@ -415,6 +499,17 @@ body {
   line-height: 1.35;
 }
 
+.analysis-main-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.analysis-main-title svg {
+  flex: 0 0 auto;
+  color: var(--app-primary);
+}
+
 .analysis-status {
   color: #64748b;
   font-size: 12px;
@@ -456,7 +551,7 @@ body {
 
 .analysis-card h3 svg {
   flex: 0 0 auto;
-  color: #2563eb;
+  color: var(--app-primary);
 }
 
 .risk-card.has-risk h3 svg {
@@ -477,7 +572,7 @@ body {
   max-width: 100%;
   padding: 4px 8px;
   border-radius: 6px;
-  color: #2563eb;
+  color: var(--app-primary);
   background: #eff6ff;
   font-size: 12px;
   font-weight: 650;
@@ -611,6 +706,17 @@ body {
   font-weight: 760;
 }
 
+.suggestion-toggle span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.suggestion-toggle span svg {
+  flex: 0 0 auto;
+  color: #f59e0b;
+}
+
 .parse-suggestion-card ul {
   margin: 8px 0 0;
   padding-left: 17px;
@@ -619,10 +725,18 @@ body {
   line-height: 1.55;
 }
 
+.parse-suggestion-card li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: start;
+}
+
 .analysis-empty {
   margin-top: 96px;
 }
 
+/* 测试点导图工作区和列表视图。 */
 .mindmap-workbench {
   position: relative;
   display: flex;
@@ -633,9 +747,10 @@ body {
 
 .mindmap-workbench-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -644,6 +759,23 @@ body {
   margin: 3px 0 0;
   color: #64748b;
   font-size: 11px;
+}
+
+.workbench-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.workbench-stat-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: var(--app-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.55;
 }
 
 .mindmap-actions {
@@ -666,7 +798,9 @@ body {
   overflow: hidden;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.16) 1px, transparent 0) 0 0 / 18px 18px,
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 }
 
 .testpoint-list-view {
@@ -700,11 +834,16 @@ body {
   border: 0;
   border-radius: 0;
   background: transparent;
+  padding: 8px;
 }
 
 .summary-tree-shell .tree-chart {
   min-height: 0;
   height: 100% !important;
+}
+
+.summary-tree-shell canvas {
+  border-radius: 8px;
 }
 
 .mindmap-side {
@@ -728,7 +867,7 @@ body {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: rgba(248, 250, 252, 0.96);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--app-card-shadow);
   backdrop-filter: blur(6px);
   pointer-events: auto;
   transition: max-height 0.18s ease, box-shadow 0.18s ease;
@@ -781,7 +920,7 @@ body {
 
 .mindmap-footer .ant-btn-primary {
   height: 42px;
-  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24);
+  box-shadow: 0 12px 24px rgba(59, 130, 246, 0.22);
 }
 
 .map-error {
@@ -789,6 +928,7 @@ body {
   max-width: 520px;
 }
 
+/* 旧版用例页样式：入口已隐藏，保留用于回滚和对照。 */
 .case-page {
   display: flex;
   flex-direction: column;
@@ -800,7 +940,7 @@ body {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
-  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.028);
+  box-shadow: var(--app-card-shadow);
 }
 
 .case-empty-panel {
@@ -927,6 +1067,7 @@ body {
   width: 100%;
 }
 
+/* 新版用例生成工作台：测试点选择、生成策略、用例表格。 */
 .case-workbench-page {
   min-height: calc(100vh - 78px);
 }
@@ -945,7 +1086,7 @@ body {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
-  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.028);
+  box-shadow: var(--app-card-shadow);
 }
 
 .case-config-panel {
@@ -1120,7 +1261,7 @@ body {
 
 .generation-stat-card svg {
   grid-row: span 2;
-  color: #2563eb;
+  color: var(--app-primary);
 }
 
 .generation-stat-card strong {
@@ -1210,7 +1351,7 @@ body {
 
 .testpoint-group-checkall {
   padding: 4px 0 6px;
-  color: #2563eb;
+  color: var(--app-primary);
   font-size: 12px;
   font-weight: 650;
 }
@@ -1235,7 +1376,18 @@ body {
 }
 
 .testpoint-item span:hover {
-  color: #2563eb;
+  color: var(--app-primary);
+}
+
+.testpoint-subgroup {
+  margin-left: 10px;
+  border-left: 2px solid #e2e8f0;
+  padding-left: 8px;
+}
+
+.subgroup-title {
+  border-radius: 8px;
+  background: #ffffff;
 }
 
 .testpoint-more {
@@ -1312,6 +1464,7 @@ body {
   font-weight: 760;
 }
 
+/* 生成预览、用例详情和质量提示。 */
 .case-preview-panel {
   display: flex;
   min-height: 0;
@@ -1369,6 +1522,12 @@ body {
   margin-bottom: 4px;
 }
 
+.missing-warning {
+  color: #f59e0b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .existing-case-card {
   padding: 14px;
   min-height: 0;
@@ -1405,9 +1564,51 @@ body {
   -webkit-line-clamp: 2;
 }
 
+/* 设置页：当前多为展示配置，部分保存能力预留。 */
 .settings-page {
   display: grid;
   gap: 12px;
+}
+
+/* 视觉统一层：给主要卡片补细腻阴影，并把蓝色统一收敛到柔和主色。 */
+.analysis-card,
+.parse-suggestion-card,
+.suggestion-card,
+.case-card,
+.case-empty-panel,
+.case-config-panel,
+.case-preview-panel,
+.testpoint-selection-card,
+.existing-case-card,
+.settings-card,
+.generation-config-bar,
+.case-table,
+.module-config-item,
+.node-detail-panel,
+.node-context-menu,
+.tree-preview-shell,
+.mindmap-node {
+  box-shadow: var(--app-card-shadow);
+}
+
+.ant-btn-primary,
+.ant-segmented-item-selected {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+}
+
+.ant-btn-primary:hover,
+.ant-btn-primary:focus {
+  background-color: #60a5fa;
+  border-color: #60a5fa;
+}
+
+.analysis-title-row svg,
+.analysis-card h3 svg,
+.generation-stat-card svg,
+.node-detail-panel h3,
+.mindmap-node.selected .node-title {
+  color: var(--app-primary);
 }
 
 .settings-card {
@@ -1436,8 +1637,8 @@ body {
   width: fit-content;
   padding: 6px 10px;
   border-radius: 8px;
-  color: #1d4ed8;
-  background: #eff6ff;
+  color: var(--app-primary);
+  background: var(--app-primary-soft);
   font-size: 13px;
   font-weight: 760;
 }
@@ -1481,6 +1682,7 @@ body {
   font-weight: 760;
 }
 
+/* 中等屏幕适配：压缩三栏和顶部状态区。 */
 @media (max-width: 1366px) {
   .case-workbench-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1504,6 +1706,7 @@ body {
   }
 }
 
+/* 兼容旧工作台布局和通用面板。 */
 .topbar p {
   margin: 4px 0 0;
   color: #64748b;
@@ -1642,6 +1845,7 @@ body {
   width: 230px;
 }
 
+/* ECharts 导图预览区域。 */
 .tree-chart {
   flex: 1;
   min-height: 590px;
@@ -1725,6 +1929,7 @@ body {
   overflow: auto;
 }
 
+/* 全屏 React Flow 导图编辑器。 */
 .mindmap-fullscreen-modal {
   top: 0;
   max-width: 100vw;
@@ -1786,6 +1991,7 @@ body {
 
 .mindmap-canvas .react-flow__node-mindmapNode {
   z-index: 2;
+  overflow: visible;
 }
 
 .mindmap-node {
@@ -1805,13 +2011,13 @@ body {
 }
 
 .mindmap-node.selected {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), 0 8px 22px rgba(15, 23, 42, 0.1);
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14), 0 8px 22px rgba(15, 23, 42, 0.1);
 }
 
 .mindmap-node.level-0 {
   background: #dbeafe;
-  border-color: #2563eb;
+  border-color: var(--app-primary);
   font-weight: 700;
 }
 
@@ -1838,7 +2044,7 @@ body {
 }
 
 .mindmap-node.leaf-node {
-  padding-top: 14px;
+  padding: 14px 16px 10px 16px;
 }
 
 .mindmap-handle {
@@ -1870,6 +2076,9 @@ body {
   font-size: 13px;
   font-weight: 650;
   line-height: 1.5;
+  padding-inline: 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .node-expected {
@@ -1917,7 +2126,7 @@ body {
   padding: 1px 6px;
   border: 1px solid #bfdbfe;
   border-radius: 999px;
-  color: #2563eb;
+  color: var(--app-primary);
   background: #eff6ff;
   font-size: 10px;
   line-height: 16px;
@@ -1942,20 +2151,20 @@ body {
 }
 
 .collapse-toggle:hover {
-  border-color: #2563eb;
-  color: #2563eb;
+  border-color: var(--app-primary);
+  color: var(--app-primary);
 }
 
 .mindmap-node-input {
   min-height: 88px;
   resize: none;
   padding: 10px;
-  border: 1.5px solid #2563eb;
+  border: 1.5px solid var(--app-primary);
   border-radius: 10px;
   outline: none;
   color: #0f172a;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
   font: inherit;
 }
 
@@ -1982,6 +2191,7 @@ body {
   margin: 0 0 14px;
 }
 
+/* 移动端/窄屏适配。 */
 @media (max-width: 980px) {
   .app-topbar,
   .brand-block,

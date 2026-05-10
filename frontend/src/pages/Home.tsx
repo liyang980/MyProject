@@ -6,9 +6,11 @@
 import { Alert, Button, Cascader, Checkbox, Drawer, Dropdown, Empty, Input, Layout, Modal, Popconfirm, Radio, Select, Segmented, Space, Statistic, Switch, Table, Tag, Tooltip, Upload, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { UploadProps } from "antd";
-import { AlertTriangle, CheckCircle2, Clock3, Copy, Download, FileSpreadsheet, FileText, Layers3, ListChecks, Maximize2, Search, Snowflake, UploadCloud } from "lucide-react";
-import { useEffect, useMemo, useState, type Key, type ReactNode } from "react";
-import { downloadExcel, exportMarkdown, generateTree, parseFile, parseText, previewExcel } from "../api/client";
+import { AlertTriangle, Bot, CheckCircle2, Clock3, Copy, Download, FileSpreadsheet, FileText, Layers3, Lightbulb, ListChecks, Maximize2, Search, Snowflake, UploadCloud } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type Key, type ReactNode } from "react";
+import { clearAuthToken } from "../api/auth";
+import { downloadExcel, exportMarkdown, parseFile, parseText, previewExcel } from "../api/client";
+import { generateTestCases, generateTestPoints } from "../api/testGeneration";
 import MindMapEditor from "../components/MindMapEditor";
 import MindMapTree from "../components/MindMapTree";
 import NodeEditor from "../components/NodeEditor";
@@ -21,16 +23,18 @@ type AppModule = "spec" | "cases" | "cases_old" | "exports" | "settings";
 type ParseStatus = "idle" | "loading" | "success" | "error";
 type ViewMode = "map" | "list";
 type TestPointViewMode = "mindmap" | "list";
+type CasePreviewFocus = "base" | "steps";
 
 /** 本地存储：当前测试点树（JSON） */
 const STORAGE_KEY = "fridge-testpoint-tree";
 /** 本地存储：用例工作台行数据 */
 const CASE_STORAGE_KEY = "fridge-test-cases";
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 const moduleTabs: Array<{ key: AppModule; label: string }> = [
   { key: "spec", label: "规格解析" },
   { key: "cases", label: "用例生成" },
-  { key: "exports", label: "导出记录" },
+  { key: "exports", label: "导出记录（预留）" },
   { key: "settings", label: "设置" }
 ];
 
@@ -42,6 +46,7 @@ const statusMeta: Record<ParseStatus, { label: string; color: string; text: stri
 };
 
 export default function Home() {
+  // 页面采用单页工作台结构：规格解析、用例生成、导出预留、设置共用同一份状态。
   const [activeModule, setActiveModule] = useState<AppModule>("spec");
   const [text, setText] = useState("");
   const [customPrompt, setCustomPrompt] = useState("");
@@ -50,6 +55,8 @@ export default function Home() {
   const [parseStatus, setParseStatus] = useState<ParseStatus>("idle");
   const [parseDuration, setParseDuration] = useState<number | null>(null);
   const [tree, setTree] = useState<TreeNode | null>(null);
+  const [apiTestPoints, setApiTestPoints] = useState<TestPointOption[]>([]);
+  const [apiParseSummary, setApiParseSummary] = useState<{ moduleCount: number; testPointCount: number; riskWarnings: string[]; needConfirmItems: string[]; suggestions?: string[] } | null>(null);
   const [selectedPath, setSelectedPath] = useState<number[] | null>(null);
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -98,6 +105,7 @@ export default function Home() {
   const [previewDraftCase, setPreviewDraftCase] = useState<TestCaseItem | null>(null);
   const [previewEditing, setPreviewEditing] = useState(false);
   const [previewPanelOpen, setPreviewPanelOpen] = useState(false);
+  const [previewFocus, setPreviewFocus] = useState<CasePreviewFocus>("base");
   const [caseGenerating, setCaseGenerating] = useState(false);
   const [qualityModalOpen, setQualityModalOpen] = useState(false);
   const [selectedSpecTestPointIds, setSelectedSpecTestPointIds] = useState<string[]>([]);
@@ -113,11 +121,43 @@ export default function Home() {
   const [testPointUnconfirmedOnly, setTestPointUnconfirmedOnly] = useState(false);
   const [modulesExpanded, setModulesExpanded] = useState(false);
   const [rulesExpanded, setRulesExpanded] = useState(false);
+
+  function handleLogout() {
+    clearAuthToken();
+    window.location.reload();
+  }
   const [suggestionExpanded, setSuggestionExpanded] = useState(false);
 
   const leafCount = useMemo(() => (tree ? countLeaves(tree) : 0), [tree]);
-  const modules = useMemo(() => extractModules(tree), [tree]);
-  const keyRules = useMemo(() => extractKeyRules(tree), [tree]);
+  const modules = useMemo(() => {
+    // 模块统计优先使用本次 API 返回的测试点，树结构只作为兼容旧数据的兜底。
+    if (apiTestPoints.length > 0) return Array.from(new Set(apiTestPoints.map((point) => point.module).filter(Boolean)));
+    return extractModules(tree);
+  }, [apiTestPoints, tree]);
+  const keyRules = useMemo(() => {
+    // 关键规则用于左侧摘要和测试点详情，不参与后端生成，只辅助人工理解。
+    if (apiTestPoints.length > 0) {
+      const titles = apiTestPoints.map((point) => point.title).filter(Boolean);
+      const controlPatterns = /自动|无操作|无按键|分钟|分钟后|阈值|边界|门关|门开|不触发|保持|互斥|联动|同步|状态|若|当.*则/;
+      const rules = titles.filter((title) => controlPatterns.test(title)).slice(0, 6);
+      return rules.length >= 2 ? rules : titles.slice(0, 6);
+    }
+    return extractKeyRules(tree);
+  }, [apiTestPoints, tree]);
+  const parseSuggestions = useMemo(() => {
+    if (apiParseSummary?.suggestions?.length) return apiParseSummary.suggestions;
+    const t = (text || "").trim();
+    if (!t && !apiTestPoints.length) return ["补充温度阈值的上下限边界", "补充极端环境温度场景", "补充模式切换组合动作", "补充 App / 云端异常恢复条件"];
+    const suggestions: string[] = [];
+    if (!/边界|阈值|上限|下限|超过|低于/.test(t)) suggestions.push("补充边界值场景（阈值前、阈值点、阈值后）");
+    if (!/App|APP|插件|米家/.test(t)) suggestions.push("补充 App 联动与远程控制场景");
+    if (!/断电|断网|异常|故障/.test(t)) suggestions.push("补充断电恢复、断网重连等异常场景");
+    if (!/OTA|升级|版本/.test(t)) suggestions.push("补充 OTA 升级后核心功能回归验证");
+    if (!/互斥|优先级|同时|冲突/.test(t)) suggestions.push("补充多功能并发时的互斥逻辑");
+    if (/显示屏|显示板|点亮|熄灭/.test(t) && !/App|APP/.test(t)) suggestions.push("建议补充 App 查看显示屏状态的联动验证");
+    if (!suggestions.length) suggestions.push("建议验证各模块之间的状态联动", "建议补充长时间稳定性测试");
+    return suggestions.slice(0, 5);
+  }, [apiParseSummary?.suggestions, apiTestPoints.length, text]);
   const riskTips = useMemo(() => extractRiskTips(warnings, tree), [tree, warnings]);
   const filteredRows = useMemo(() => {
     const needle = keyword.trim().toLowerCase();
@@ -144,7 +184,7 @@ export default function Home() {
       if (caseTypeFilter !== "all" && item.type !== caseTypeFilter) return false;
       if (caseIssueFilter === "missingExpected" && item.expectedResult.trim()) return false;
       if (caseIssueFilter === "numberingMismatch" && analyzeCaseQuality([item]).numberingMismatch === 0) return false;
-      if (caseIssueFilter === "pending" && item.status !== "待确认") return false;
+      if (caseIssueFilter === "pending" && resolveCaseStatus(item) !== "待确认") return false;
       return true;
     });
   }, [caseIssueFilter, caseKeyword, caseList, caseModuleFilter, casePriorityFilter, caseTypeFilter]);
@@ -154,13 +194,14 @@ export default function Home() {
       p0: caseList.filter((item) => item.priority === "P0-High").length,
       p1: caseList.filter((item) => item.priority === "P1-Medium").length,
       p2: caseList.filter((item) => item.priority === "P2-Low").length,
-      pending: caseList.filter((item) => item.status === "待确认").length,
+      pending: caseList.filter((item) => resolveCaseStatus(item) === "待确认").length,
       missingExpected: caseList.filter((item) => !item.expectedResult.trim()).length
     }),
     [caseList]
   );
-  const rawTestPoints = useMemo(() => (tree ? extractTestPoints(tree) : []), [tree]);
+  const rawTestPoints = useMemo(() => apiTestPoints, [apiTestPoints]);
   const testPoints = useMemo(
+    // 删除、编辑、勾选都不直接改 API 原始结果，而是通过 override/excluded 合成当前视图。
     () => rawTestPoints.filter((point) => !excludedSpecTestPointIds.includes(point.id)).map((point) => ({ ...point, ...testPointOverrides[point.id] })),
     [excludedSpecTestPointIds, rawTestPoints, testPointOverrides]
   );
@@ -176,12 +217,13 @@ export default function Home() {
       if (testPointPriorityFilter !== "all" && point.priority !== testPointPriorityFilter) return false;
       if (testPointTypeFilter !== "all" && point.category !== testPointTypeFilter) return false;
       if (testPointRiskOnly && !isRiskTestPoint(point)) return false;
-      if (testPointUnconfirmedOnly && selectedSpecTestPointIds.includes(point.id)) return false;
+      if (testPointUnconfirmedOnly && !point.needConfirm) return false;
       return true;
     });
   }, [selectedSpecTestPointIds, testPointModuleFilter, testPointPriorityFilter, testPointRiskOnly, testPointTypeFilter, testPointUnconfirmedOnly, testPoints]);
   const projectMindmapTree = useMemo(() => (testPoints.length ? buildProjectTreeFromTestPoints(testPoints) : tree), [testPoints, tree]);
   const parseQualityChecks = useMemo(() => {
+    // 解析质量提示只用于前端展示，帮助用户补充需求，不会阻断进入用例生成。
     const allText = tree ? collectTreeText(tree) : "";
     return [
       { label: "功能模块", ok: modules.length > 0 },
@@ -192,6 +234,7 @@ export default function Home() {
     ];
   }, [modules.length, tree]);
   const selectedTestPoints = useMemo(
+    // 用例生成严格以用户当前勾选的测试点为边界，防止隐含生成未确认内容。
     () => testPoints.filter((point) => selectedTestPointIds.includes(point.id)),
     [selectedTestPointIds, testPoints]
   );
@@ -211,11 +254,15 @@ export default function Home() {
     `耗时 ${parseDuration ? `${(parseDuration / 1000).toFixed(1)}s` : "-"}`
   ].join("｜");
 
+  // 当前产品要求每次打开都从空白工作台开始，因此主动清掉历史草稿。
   useEffect(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CASE_STORAGE_KEY);
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     try {
       const restored = ensureTreeIds(JSON.parse(raw) as TreeNode);
+      return;
       setTree(restored);
       setSelectedPath([]);
       setParseStatus("success");
@@ -225,45 +272,46 @@ export default function Home() {
     }
   }, []);
 
+  // 仅在解析成功后持久化导图，避免失败或重新解析时展示上一轮结果。
   useEffect(() => {
-    if (tree) localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));
-  }, [tree]);
+    if (tree && parseStatus === "success") localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));
+    if (!tree || parseStatus !== "success") localStorage.removeItem(STORAGE_KEY);
+  }, [parseStatus, tree]);
 
+  // 用例草稿与测试点树一样按浏览器隔离，不上传到服务端。
   useEffect(() => {
-    const raw = localStorage.getItem(CASE_STORAGE_KEY);
-    if (!raw) return;
-    try {
-      setCaseList(JSON.parse(raw) as TestCaseItem[]);
-    } catch {
-      localStorage.removeItem(CASE_STORAGE_KEY);
-    }
+    localStorage.removeItem(CASE_STORAGE_KEY);
   }, []);
 
   useEffect(() => {
     if (caseList.length) localStorage.setItem(CASE_STORAGE_KEY, JSON.stringify(caseList));
+    else localStorage.removeItem(CASE_STORAGE_KEY);
   }, [caseList]);
 
   useEffect(() => {
-    if (activeModule === "cases" && tree && !caseList.length) {
-      const generated = buildCaseListFromTree(tree);
-      setCaseList(generated);
-      localStorage.setItem(CASE_STORAGE_KEY, JSON.stringify(generated));
-    }
+    void activeModule;
   }, [activeModule, caseList.length, tree]);
 
   useEffect(() => {
-    if (!testPoints.length || selectedTestPointIds.length) return;
-    setSelectedTestPointIds(testPoints.map((point) => point.id));
-    setExpandedTestModules(Array.from(new Set(testPoints.map((point) => point.module))).slice(0, 4));
-  }, [selectedTestPointIds.length, testPoints]);
+    // 解析成功后自动展开前几个模块，让用户先看到可操作的测试点分组。
+    if (!testPoints.length || expandedTestModules.length) return;
+    const moduleKeys = Array.from(new Set(testPoints.map((point) => `module:${point.module || "未识别模块"}`)));
+    const sectionKeys = Array.from(
+      new Set(testPoints.map((point) => `section:${point.module || "未识别模块"}:${point.section || point.category || "功能校验"}`))
+    );
+    setExpandedTestModules([...moduleKeys.slice(0, 3), ...sectionKeys.slice(0, 6)]);
+  }, [expandedTestModules.length, testPoints]);
 
+  // 这里保留自动全选逻辑的旧代码，但当前交互改为由解析结果 selected 字段控制。
   useEffect(() => {
+    return;
     if (!testPoints.length || selectedSpecTestPointIds.length) return;
     setSelectedSpecTestPointIds(testPoints.map((point) => point.id));
   }, [selectedSpecTestPointIds.length, testPoints]);
 
   useEffect(() => {
-    if (!tree) {
+    // 列表视图预览复用后端 Excel flatten 逻辑，保证页面与导出字段一致。
+    if (parseStatus !== "success" || !tree || !testPoints.length) {
       setListPreview(null);
       return;
     }
@@ -285,10 +333,14 @@ export default function Home() {
   }, [tree]);
 
   const uploadProps: UploadProps = {
-    accept: ".docx,.pdf,.txt,.xlsx",
+    accept: ".docx,.pdf,.txt,.md",
     showUploadList: selectedFile ? { showRemoveIcon: true } : false,
     maxCount: 1,
     beforeUpload: (file) => {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        message.error("文件过大，请上传不超过 50MB 的文件");
+        return Upload.LIST_IGNORE;
+      }
       setSelectedFile(file);
       return false;
     },
@@ -306,31 +358,76 @@ export default function Home() {
     const startedAt = performance.now();
     setLoading(true);
     setParseStatus("loading");
+    // 每次重新解析都先清空旧结果，避免输入新需求后仍展示上一轮导图或用例。
     setParseDuration(null);
+    setParseResult(null);
+    setTree(null);
+    setApiTestPoints([]);
+    setApiParseSummary(null);
+    setWarnings([]);
+    setSelectedPath([]);
+    setSelectedSpecTestPointIds([]);
+    setSelectedTestPointIds([]);
+    setExcludedSpecTestPointIds([]);
+    setTestPointOverrides({});
+    setCaseList([]);
+    setPreviewCaseId(null);
+    setPreviewDraftCase(null);
+    setListPreview(null);
+    setExportPreview(null);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CASE_STORAGE_KEY);
 
     try {
+      // 解析分两段：先把文件/文本转纯文本，再把纯文本交给测试点生成接口。
       const parsed = selectedFile ? await parseFile(selectedFile) : await parseText(text);
       const sourceText = parsed.text || text;
-      const result = await generateTree(sourceText, customPrompt, parsed.task_id, aiProvider);
+      const result = await generateTestPoints({
+        requirementText: sourceText,
+        extraRequirement: customPrompt,
+        model: aiProvider === "deepseek" ? "DeepSeek" : "Mock"
+      });
 
       setParseResult(parsed);
       setText(sourceText);
-      setWarnings(result.warnings?.length ? result.warnings : parsed.warnings || []);
+      setWarnings(result.parseSummary?.riskWarnings?.length ? result.parseSummary.riskWarnings : parsed.warnings || []);
 
-      if (result.success && result.tree_data) {
-        setTree(ensureTreeIds(result.tree_data));
-        setSelectedPath([]);
+      if (result.moduleTree && result.testPoints?.length) {
+        // 解析页只消费本次 API 返回的数据；mock 数据只能由 Mock 模式的后端显式返回。
+        const nextTree = ensureTreeIds(result.moduleTree);
+        const nextPoints = (result.testPoints || []).map((point, index) => normalizeApiTestPoint(point, index));
+        setTree(nextTree);
+        setApiTestPoints(nextPoints);
+        setApiParseSummary(result.parseSummary || null);
+        setSelectedSpecTestPointIds(nextPoints.filter((point) => point.selected !== false).map((point) => point.id));
+        setExcludedSpecTestPointIds([]);
+        setTestPointOverrides({});
+        setSelectedPath(null);
+        setActiveTestPoint(null);
+        setTestPointDraft(null);
+        setTestPointDrawerOpen(false);
+        setPreviewPanelOpen(false);
+        setEditorOpen(false);
         setParseStatus("success");
         setApiConnected(true);
         setSummaryDepth(3);
         setSummaryFitSignal((value) => value + 1);
         message.success("解析完成，已识别测试模块、关键规则和测试点结构。");
       } else {
+        setTree(null);
+        setApiTestPoints([]);
+        setApiParseSummary(null);
         setParseStatus("error");
         setApiConnected(false);
-        message.error(result.message || "AI解析失败，请检查 API Key 或稍后重试。");
+        message.error("未识别到有效测试点，请补充需求描述后重试");
       }
     } catch (error) {
+      setTree(null);
+      setApiTestPoints([]);
+      setApiParseSummary(null);
+      setSelectedSpecTestPointIds([]);
+      setSelectedTestPointIds([]);
+      setCaseList([]);
       setParseStatus("error");
       setApiConnected(false);
       message.error(error instanceof Error ? error.message : "AI解析失败，请检查 API Key 或稍后重试。");
@@ -348,6 +445,8 @@ export default function Home() {
     setParseStatus("idle");
     setParseDuration(null);
     setWarnings([]);
+    setApiTestPoints([]);
+    setApiParseSummary(null);
   }
 
   function handleConfirmParse() {
@@ -355,12 +454,15 @@ export default function Home() {
       message.warning("请先完成规格解析。");
       return;
     }
-    const confirmedPoints = specSelectedTestPoints.length ? specSelectedTestPoints : testPoints;
-    if (!caseList.length) {
-      const generated = confirmedPoints.length ? buildCaseListFromTestPoints(confirmedPoints) : buildCaseListFromTree(tree);
-      setCaseList(generated);
-      localStorage.setItem(CASE_STORAGE_KEY, JSON.stringify(generated));
+    const confirmedPoints = specSelectedTestPoints;
+    if (!confirmedPoints.length) {
+      message.warning("请至少选择一个测试点");
+      return;
     }
+    setSelectedTestPointIds(confirmedPoints.map((point) => point.id));
+    setCaseList([]);
+    setPreviewCaseId(null);
+    setPreviewDraftCase(null);
     message.success(`已确认 ${confirmedPoints.length} 个测试点，进入用例生成页。`);
     setActiveModule("cases");
   }
@@ -418,6 +520,7 @@ export default function Home() {
     }
     setLoading(true);
     try {
+      // 树导出走后端流式下载；已生成用例导出走前端 ExcelJS，二者保持现有分工。
       await downloadExcel(tree);
       setPreviewOpen(false);
       message.success("Excel 已导出");
@@ -483,26 +586,74 @@ export default function Home() {
     regenerate();
   }
 
-  function handleGenerateFromWorkbench(mode: "overwrite" | "append" = "overwrite") {
+  async function handleGenerateFromWorkbench(mode: "overwrite" | "append" = "overwrite") {
     if (!selectedTestPoints.length) {
-      message.warning("请先选择测试点。");
+      message.warning("请至少选择一个测试点");
       return;
     }
     setCaseGenerating(true);
-    const generated = buildCaseListFromTestPoints(selectedTestPoints);
-    if (mode === "append") {
-      setCaseList((items) => [...items, ...generated.map((item, index) => ({ ...item, id: `${item.id}_append_${Date.now()}_${index}` }))]);
-      message.success("已追加生成用例");
-      setCaseGenerating(false);
-      return;
-    }
-    setCaseList(generated);
-    setPreviewCaseId(generated[0]?.id || null);
+    // 用例生成前清空旧表格，防止接口失败时继续显示上一轮用例。
+    setCaseList([]);
+    setPreviewCaseId(null);
     setPreviewDraftCase(null);
-    message.success("已生成用例");
-    window.setTimeout(() => setCaseGenerating(false), 280);
+    setSelectedCaseIds([]);
+    localStorage.removeItem(CASE_STORAGE_KEY);
+    try {
+      // 真实 DeepSeek 返回后仍统一归一化，避免模型字段命名波动直接污染表格。
+      const response = await generateTestCases({
+        requirementText: text,
+        extraRequirement: customPrompt,
+        selectedTestPoints: selectedTestPoints.map((point) => ({
+          ...point,
+          module: point.module || "未识别模块",
+          section: point.section || point.category || "功能校验",
+          folder: point.folder || `${point.module || "未识别模块"} > ${point.section || point.category || "功能校验"}`,
+          title: point.title || "未命名测试点",
+          dimension: point.dimension || "正常功能",
+          designMethod: point.designMethod || "功能路径测试",
+          description: point.description || point.fullText || point.title || "",
+          briefPrecondition: point.briefPrecondition || "",
+          briefAction: point.briefAction || "",
+          briefExpected: point.briefExpected || "",
+          sourceRequirement: point.sourceRequirement || point.fullText || "",
+          suggestedType: point.suggestedType || "Functionality",
+          suggestedPriority: point.suggestedPriority || point.priority || "P1-Medium"
+        })),
+        generationConfig: {
+          caseTypes: selectedScopes,
+          priorityRange: selectedPriorities,
+          stepStyle: stepMode === "detail" ? "detailed" : "concise",
+          languageStyle: textStyle === "spec" ? "strict_spec" : "general",
+          strictToRequirement: true
+        },
+        model: aiProvider === "deepseek" ? "DeepSeek" : "Mock"
+      });
+      // 后端返回大写 Excel 字段，前端统一归一化成表格使用的 TestCaseItem。
+      const generated = normalizeApiCases(response.cases || [], selectedTestPoints);
+      if (!generated.length) {
+        message.error("AI 返回格式异常，请重新生成");
+        return;
+      }
+      const summary = response.summary;
+      const rawCaseCount = typeof summary === "object" && summary ? Number(summary.caseCount ?? generated.length) : generated.length;
+      const caseCount = Number.isFinite(rawCaseCount) ? rawCaseCount : generated.length;
+      const summaryMessage = typeof summary === "string" ? summary : summary?.message;
+      const successText = sanitizeSuccessMessage(summaryMessage, caseCount);
+      if (mode === "append") {
+        setCaseList((items) => [...items, ...generated.map((item, index) => ({ ...item, id: `${item.id}_append_${Date.now()}_${index}` }))]);
+        message.success(successText);
+        return;
+      }
+      setCaseList(generated);
+      setPreviewCaseId(generated[0]?.id || null);
+      setPreviewDraftCase(null);
+      message.success(successText);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "用例生成失败，请稍后重试");
+    } finally {
+      setCaseGenerating(false);
+    }
   }
-
   function startWorkbenchGenerate() {
     if (caseList.length) {
       Modal.confirm({
@@ -547,9 +698,17 @@ export default function Home() {
     setCaseDraft({ ...record });
   }
 
+  function openCaseDetail(record: TestCaseItem, focus: CasePreviewFocus = "base") {
+    setPreviewCaseId(record.id);
+    setPreviewDraftCase(null);
+    setPreviewEditing(false);
+    setPreviewFocus(focus);
+    setPreviewPanelOpen(true);
+  }
+
   function saveCaseDraft() {
     if (!caseDraft) return;
-    setCaseList((items) => items.map((item) => (item.id === caseDraft.id ? { ...caseDraft, status: "已确认" } : item)));
+    setCaseList((items) => items.map((item) => (item.id === caseDraft.id ? { ...caseDraft, status: "已编辑" } : item)));
     setEditingCase(null);
     setCaseDraft(null);
     message.success("用例已保存");
@@ -557,7 +716,7 @@ export default function Home() {
 
   function savePreviewCase(next: TestCaseItem) {
     setCaseList((items) => {
-      const updated: TestCaseItem = { ...next, status: "已确认" };
+      const updated: TestCaseItem = { ...next, status: "已编辑" };
       return items.some((item) => item.id === next.id) ? items.map((item) => (item.id === next.id ? updated : item)) : [updated, ...items];
     });
     setPreviewDraftCase(null);
@@ -608,22 +767,32 @@ export default function Home() {
           size="small"
           onClick={(event) => {
             event.stopPropagation();
-            setPreviewCaseId(record.id);
-            setPreviewDraftCase(null);
-            setPreviewEditing(false);
+            openCaseDetail(record, "steps");
           }}
         >
           查看详情
         </Button>
       )
     },
-    { title: "预期结果", dataIndex: "expectedResult", width: 320, render: (value: string) => <span className="case-clamp cell-preline">{value}</span> },
+    {
+      title: "预期结果",
+      dataIndex: "expectedResult",
+      width: 320,
+      render: (value: string) => (
+        <Tooltip title={<span className="cell-preline">{value || "暂无预期结果"}</span>}>
+          <span className="case-clamp cell-preline">{value || "暂无预期结果"}</span>
+        </Tooltip>
+      )
+    },
     { title: "预估时间", dataIndex: "executionEstimate", width: 100 },
     {
       title: "状态",
       dataIndex: "status",
       width: 96,
-      render: (value: string) => <Tag color={value === "已确认" ? "green" : value === "已修改" ? "blue" : "orange"}>{value || "待确认"}</Tag>
+      render: (_: string, record) => {
+        const normalized = resolveCaseStatus(record);
+        return <Tag color={normalized === "已生成" ? "green" : normalized === "已编辑" ? "blue" : normalized === "生成失败" ? "red" : "orange"}>{normalized}</Tag>;
+      }
     },
     {
       title: "操作",
@@ -634,12 +803,7 @@ export default function Home() {
           <Button
             type="link"
             size="small"
-            onClick={() => {
-              setPreviewCaseId(record.id);
-              setPreviewDraftCase(null);
-              setPreviewEditing(false);
-              setPreviewPanelOpen(true);
-            }}
+            onClick={() => openCaseDetail(record, "base")}
           >
             查看
           </Button>
@@ -680,7 +844,12 @@ export default function Home() {
         </Tooltip>
       )
     },
-    { title: "测试类型", dataIndex: "category", width: 150 },
+    { title: "子模块", dataIndex: "section", width: 140, render: (value: string) => value || "未提供" },
+    { title: "测试维度", dataIndex: "dimension", width: 130, render: (value: string) => <Tag color={value ? "blue" : "orange"}>{value || "未提供"}</Tag> },
+    { title: "设计方法", dataIndex: "designMethod", width: 150, render: (value: string) => <Tag color={value ? "purple" : "default"}>{value || "未提供"}</Tag> },
+    { title: "前置条件", dataIndex: "briefPrecondition", width: 220, render: (value: string) => <span className="case-clamp">{value || "未提供"}</span> },
+    { title: "触发条件", dataIndex: "briefAction", width: 220, render: (value: string) => <span className="case-clamp">{value || "未提供"}</span> },
+    { title: "预期结果", dataIndex: "briefExpected", width: 220, render: (value: string) => <span className="case-clamp">{value || "未提供"}</span> },
     { title: "优先级", dataIndex: "priority", width: 120, render: (value: CasePriority) => <Tag color={value === "P0-High" ? "red" : value === "P1-Medium" ? "blue" : "default"}>{value}</Tag> },
     { title: "来源规则", width: 220, render: (_, record) => <span className="case-clamp path-clamp">{record.pathNames.slice(-3).join(" > ")}</span> },
     { title: "风险标记", width: 110, render: (_, record) => (isRiskTestPoint(record) ? <Tag color="orange">风险</Tag> : <Tag>普通</Tag>) },
@@ -720,7 +889,8 @@ export default function Home() {
         <Space wrap className="top-status">
           <Tag color="blue">当前模型：{aiProvider === "deepseek" ? "DeepSeek" : "Mock AI"}</Tag>
           <Tag color={apiConnected === false ? "red" : "green"}>API 状态：{apiConnected === false ? "未连接" : "已连接"}</Tag>
-          <Tag color="default">本地个人版</Tag>
+          <Tag color="default">团队内网版</Tag>
+          <Button size="small" onClick={handleLogout}>退出</Button>
         </Space>
       </Layout.Header>
 
@@ -738,7 +908,7 @@ export default function Home() {
                   <UploadCloud size={28} />
                 </p>
                 <p className="ant-upload-text">点击上传规格书文件</p>
-                <p className="ant-upload-hint">支持 PDF、Word、Excel、TXT 格式，最大 50MB</p>
+                <p className="ant-upload-hint">支持 PDF、Word、TXT、Markdown 格式，最大 50MB</p>
               </Upload.Dragger>
               {selectedFile && (
                 <div className="uploaded-file-line">
@@ -780,7 +950,7 @@ export default function Home() {
 
             <aside className="analysis-column spec-column-card">
               <div className="analysis-title-row">
-                <h2>AI解析结果</h2>
+                <h2 className="analysis-main-title"><Bot size={16} />AI解析结果</h2>
                 <Tag color={statusMeta[parseStatus].color}>{statusMeta[parseStatus].label}</Tag>
               </div>
               <div className={`analysis-status status-${parseStatus}`}>{statusMeta[parseStatus].text}</div>
@@ -840,20 +1010,36 @@ export default function Home() {
                     <div className="parse-risk-ok"><CheckCircle2 size={14} />暂无明显风险</div>
                   )}
 
-                  <section className="analysis-card parse-suggestion-card">
-                    <button className="suggestion-toggle" onClick={() => setSuggestionExpanded((value) => !value)}>
-                      <span>解析建议</span>
-                      <Tag color="blue">{suggestionExpanded ? "收起" : "展开"}</Tag>
-                    </button>
-                    {suggestionExpanded && (
-                      <ul>
-                        <li>补充温度阈值的上下限边界</li>
-                        <li>补充极端环境温度场景</li>
-                        <li>补充模式切换组合动作</li>
-                        <li>补充 App / 云端异常恢复条件</li>
-                      </ul>
-                    )}
-                  </section>
+                  {apiParseSummary?.needConfirmItems?.length ? (
+                    <Alert
+                      className="parse-risk-alert"
+                      type="warning"
+                      showIcon
+                      message={`存在待确认需求（${apiParseSummary.needConfirmItems.length}项）`}
+                      description={apiParseSummary.needConfirmItems.slice(0, 4).join("；")}
+                    />
+                  ) : null}
+
+                  {parseSuggestions.length ? (
+                    <section className="analysis-card parse-suggestion-card">
+                      <button className="suggestion-toggle" onClick={() => setSuggestionExpanded((value) => !value)}>
+                        <span><Lightbulb size={13} />解析建议 / 人工确认说明</span>
+                        <Tag color="blue">{suggestionExpanded ? "收起" : "展开"}</Tag>
+                      </button>
+                      {suggestionExpanded && (
+                        <ul>
+                          {parseSuggestions.map((suggestion) => (
+                            <li key={suggestion}>
+                              <span>{suggestion}</span>
+                              <Button type="link" size="small" icon={<Copy size={12} />} onClick={() => navigator.clipboard.writeText(suggestion)}>
+                                复制
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  ) : null}
                 </>
               ) : (
                 <Empty className="analysis-empty" description="解析成功后将展示模块、规则与风险提示。" />
@@ -862,18 +1048,20 @@ export default function Home() {
 
             <section className="mindmap-workbench spec-column-card">
               <div className="mindmap-workbench-header">
-                <div>
-                  <h2>测试点生成区｜AI自动提取测试点</h2>
-                  <p>规格解析页仅做结构预览，完整测试点内容保留给用例生成、全屏编辑和 Excel 导出。</p>
+                <div className="workbench-title-group">
+                  <h2>测试点生成区</h2>
+                  {parseStatus === "success" && leafCount > 0 && (
+                    <span className="workbench-stat-badge">{leafCount} 个测试点</span>
+                  )}
                 </div>
-                <Space wrap className="mindmap-actions">
+                <Space size={4} wrap className="mindmap-actions">
                   <Segmented
                     size="small"
                     value={testPointViewMode}
                     onChange={(value) => setTestPointViewMode(value as TestPointViewMode)}
                     options={[
-                      { label: "思维导图视图", value: "mindmap" },
-                      { label: "列表视图", value: "list" }
+                      { label: "导图", value: "mindmap" },
+                      { label: "列表", value: "list" }
                     ]}
                   />
                   <Button
@@ -885,22 +1073,25 @@ export default function Home() {
                       setSummaryFitSignal((value) => value + 1);
                     }}
                   >
-                    {summaryExpanded ? "收起全部" : "展开全部"}
+                    {summaryExpanded ? "收起" : "展开"}
                   </Button>
-                  <Button size="small" disabled={!tree} icon={<Maximize2 size={14} />} onClick={() => setEditorOpen(true)}>
+                  <Button size="small" disabled={!projectMindmapTree || testPointViewMode !== "mindmap"} onClick={() => setSummaryFitSignal((value) => value + 1)}>
+                    适应视图
+                  </Button>
+                  <Button size="small" disabled={!projectMindmapTree} icon={<Maximize2 size={14} />} onClick={() => setEditorOpen(true)}>
                     全屏编辑
                   </Button>
                   <Button size="small" disabled={!tree} icon={<Download size={14} />} onClick={handleCopyMarkdown}>
-                    导出 Markdown
+                    导出 MD
                   </Button>
                   {(text.trim() || selectedFile) && (
                     <Dropdown
                       menu={{
                         items: [
                           { key: "all", label: "重新解析全部" },
-                          { key: "points", label: "仅重新生成测试点" },
-                          { key: "rules", label: "仅重新识别关键规则" },
-                          { key: "prompt", label: "根据补充要求重新解析" }
+                          { key: "points", label: "仅重新生成测试点（预留）" },
+                          { key: "rules", label: "仅重新识别关键规则（预留）" },
+                          { key: "prompt", label: "根据补充要求重新解析（预留）" }
                         ],
                         onClick: ({ key }) => {
                           if (key !== "all") message.info("当前版本将复用完整解析逻辑处理该选项");
@@ -958,7 +1149,7 @@ export default function Home() {
                             size="small"
                             allowClear
                             placeholder="全部模块"
-                            options={moduleCascaderOptions()}
+                            options={moduleCascaderOptions(testPoints)}
                             onChange={(values) => setTestPointModuleFilter(values.length ? String(values[0]) : "all")}
                           />
                           <Select size="small" value={testPointPriorityFilter} onChange={setTestPointPriorityFilter} options={[{ label: "全部优先级", value: "all" }, { label: "P0-High", value: "P0-High" }, { label: "P1-Medium", value: "P1-Medium" }, { label: "P2-Low", value: "P2-Low" }]} />
@@ -974,7 +1165,7 @@ export default function Home() {
                         columns={testPointColumns}
                         dataSource={filteredSpecTestPoints}
                         pagination={{ pageSize: 8 }}
-                        scroll={{ x: 1420, y: 420 }}
+                        scroll={{ x: 1570, y: 420 }}
                         onRow={(record) => ({ onClick: () => openTestPointDrawer(record) })}
                       />
                     </div>
@@ -996,79 +1187,6 @@ export default function Home() {
               </div>
             ) : (
               <div className="case-workbench-grid">
-                <aside className="case-config-panel">
-                  <h2>生成参数配置</h2>
-                  <label>
-                    测试对象
-                    <Select
-                      value={testObject}
-                      onChange={setTestObject}
-                      options={[
-                        { label: "冰箱主控软件 V1.0", value: "冰箱主控软件 V1.0" },
-                        { label: "当前解析结果", value: "当前解析结果" }
-                      ]}
-                    />
-                  </label>
-                  <button className="source-testpoint-link" onClick={() => document.querySelector(".testpoint-selection-card")?.scrollIntoView({ behavior: "smooth" })}>
-                    <span>来源测试点</span>
-                    <strong>已选 {selectedTestPoints.length} 个</strong>
-                  </button>
-                  <div className="config-block">
-                    <div className="config-title">用例生成范围</div>
-                    <Checkbox.Group
-                      value={selectedScopes}
-                      onChange={(values) => setSelectedScopes(values as string[])}
-                      options={[
-                        { label: "功能测试", value: "Functionality" },
-                        { label: "异常测试", value: "Exception" },
-                        { label: "边界测试", value: "Boundary" },
-                        { label: "场景测试", value: "Scenario" },
-                        { label: "恢复测试", value: "Recovery" },
-                        { label: "互斥逻辑", value: "Mutex" }
-                      ]}
-                    />
-                  </div>
-                  <div className="config-block">
-                    <div className="config-title">优先级范围</div>
-                    <Checkbox.Group
-                      value={selectedPriorities}
-                      onChange={(values) => setSelectedPriorities(values as CasePriority[])}
-                      options={[
-                        { label: "P0", value: "P0-High" },
-                        { label: "P1", value: "P1-Medium" },
-                        { label: "P2", value: "P2-Low" }
-                      ]}
-                    />
-                  </div>
-                  <label>
-                    生成模板
-                    <Select
-                      value={templateType}
-                      onChange={setTemplateType}
-                      options={[
-                        { label: "标准测试用例（表格）", value: "standard" },
-                        { label: "插件联动测试用例", value: "plugin" },
-                        { label: "HMI交互测试用例", value: "hmi" },
-                        { label: "主控逻辑测试用例", value: "main-control" }
-                      ]}
-                    />
-                  </label>
-                  <div className="config-block">
-                    <div className="config-title">步骤格式</div>
-                    <Radio.Group value={stepMode} onChange={(event) => setStepMode(event.target.value)} options={[{ label: "详细步骤", value: "detail" }, { label: "简化步骤", value: "concise" }]} />
-                  </div>
-                  <div className="config-block">
-                    <div className="config-title">文本风格</div>
-                    <Radio.Group value={textStyle} onChange={(event) => setTextStyle(event.target.value)} options={[{ label: "严格规格书风格", value: "spec" }, { label: "通用测试风格", value: "general" }]} />
-                  </div>
-                  <div className="config-actions">
-                    <Button type="primary" onClick={startWorkbenchGenerate}>
-                      开始生成用例
-                    </Button>
-                    <Button onClick={resetGenerationConfig}>重置配置</Button>
-                  </div>
-                </aside>
-
                 <main className="case-main-workbench">
                   <section className="generation-stat-grid">
                     <div className="generation-stat-card">
@@ -1095,84 +1213,6 @@ export default function Home() {
                       <span>预计耗时</span>
                       <small>基于当前配置估算</small>
                     </div>
-                  </section>
-
-                  <section className="case-card generation-config-bar">
-                    <label>
-                      <span>测试对象</span>
-                      <Select
-                        value={testObject}
-                        onChange={setTestObject}
-                        options={[
-                          { label: "冰箱主控软件 V1.0", value: "冰箱主控软件 V1.0" },
-                          { label: "当前解析结果", value: "当前解析结果" }
-                        ]}
-                      />
-                    </label>
-                    <label>
-                      <span>生成模板</span>
-                      <Select
-                        value={templateType}
-                        onChange={setTemplateType}
-                        options={[
-                          { label: "标准测试用例", value: "standard" },
-                          { label: "插件联动测试用例", value: "plugin" },
-                          { label: "HMI交互测试用例", value: "hmi" },
-                          { label: "主控逻辑测试用例", value: "main-control" }
-                        ]}
-                      />
-                    </label>
-                    <span className="config-divider" />
-                    <label className="config-inline-wide">
-                      <span>步骤格式</span>
-                      <Radio.Group
-                        value={stepMode}
-                        onChange={(event) => setStepMode(event.target.value)}
-                        optionType="button"
-                        buttonStyle="solid"
-                        options={[
-                          { label: "详细步骤", value: "detail" },
-                          { label: "简化步骤", value: "concise" }
-                        ]}
-                      />
-                    </label>
-                    <label className="config-inline-wide">
-                      <span>文本风格</span>
-                      <Radio.Group
-                        value={textStyle}
-                        onChange={(event) => setTextStyle(event.target.value)}
-                        optionType="button"
-                        buttonStyle="solid"
-                        options={[
-                          { label: "严格规格书风格", value: "spec" },
-                          { label: "通用测试风格", value: "general" }
-                        ]}
-                      />
-                    </label>
-                    <span className="config-divider" />
-                    <div className="config-inline-checks">
-                      <span>用例类型</span>
-                      <Select
-                        mode="multiple"
-                        maxTagCount="responsive"
-                        value={selectedScopes}
-                        onChange={setSelectedScopes}
-                        options={CASE_TYPE_OPTIONS}
-                      />
-                    </div>
-                    <div className="config-inline-checks priority-checks">
-                      <span>优先级</span>
-                      <Checkbox.Group
-                        value={selectedPriorities}
-                        onChange={(values) => setSelectedPriorities(values as CasePriority[])}
-                        options={[
-                          { label: "P0", value: "P0-High" },
-                          { label: "P1", value: "P1-Medium" },
-                          { label: "P2", value: "P2-Low" }
-                        ]}
-                      />
-                    </div>
-                    <Button onClick={resetGenerationConfig}>重置</Button>
                   </section>
 
                   <section className="generation-middle-grid">
@@ -1220,7 +1260,7 @@ export default function Home() {
                         )}
                       </div>
                       <div className="generation-buttons">
-                        <Button
+                        <Button disabled
                           onClick={() => {
                             setPreviewDraftCase(buildCaseListFromTestPoints(selectedTestPoints.slice(0, 1))[0] || previewCase);
                             setPreviewCaseId(null);
@@ -1228,7 +1268,7 @@ export default function Home() {
                             setPreviewPanelOpen(true);
                           }}
                         >
-                          预览生成结果
+                          预览生成结果（预留）
                         </Button>
                         <Button type="primary" loading={caseGenerating} onClick={startWorkbenchGenerate}>立即生成</Button>
                       </div>
@@ -1249,7 +1289,7 @@ export default function Home() {
                           <Cascader
                             allowClear
                             placeholder="全部模块"
-                            options={moduleCascaderOptions()}
+                            options={moduleCascaderOptions(testPoints)}
                             onChange={(values) => setCaseModuleFilter(values.length ? String(values.join(" > ")) : "all")}
                           />
                         </label>
@@ -1293,6 +1333,7 @@ export default function Home() {
           </section>
         )}
 
+        {/* 旧版用例页入口已从导航移除，保留代码便于后续比对或回滚。 */}
         {activeModule === "cases_old" && (
           <section className="case-page">
             {!tree && !caseList.length ? (
@@ -1397,6 +1438,7 @@ export default function Home() {
           </section>
         )}
 
+        {/* 旧版导图工作台入口已从导航移除，当前不作为可见功能。 */}
         {activeModule === "cases_old" && (
           <section className="panel case-workspace">
             <div className="workbench-header">
@@ -1491,7 +1533,7 @@ export default function Home() {
 
         {activeModule === "exports" && (
           <section className="panel placeholder-page">
-            <h2>导出记录</h2>
+            <h2>导出记录（预留）</h2>
             <p>导出记录模块已预留。当前 Excel 导出预览与导出能力仍保留在“用例生成”页。</p>
             <Button type="primary" disabled={!tree} icon={<FileSpreadsheet size={16} />} onClick={handleOpenExcelPreview}>
               打开当前导出预览
@@ -1518,6 +1560,8 @@ export default function Home() {
               </div>
             </section>
 
+            {/* 项目模块配置还没有保存/加载接口，暂作为二期配置中心预留。 */}
+            {false && (
             <section className="case-card settings-card">
               <div className="case-table-title-row">
                 <div>
@@ -1550,16 +1594,17 @@ export default function Home() {
                 ))}
               </div>
             </section>
+            )}
 
             <section className="case-card settings-card">
-              <h2>常用用例类型</h2>
+              <h2>常用用例类型（展示配置，预留）</h2>
               <Select mode="multiple" value={COMMON_CASE_TYPES} options={CASE_TYPE_OPTIONS} maxTagCount="responsive" className="settings-full-control" />
-              <h2>默认优先级</h2>
+              <h2>默认优先级（展示配置，预留）</h2>
               <Select defaultValue="P1-Medium" options={[{ label: "P0-High", value: "P0-High" }, { label: "P1-Medium", value: "P1-Medium" }, { label: "P2-Low", value: "P2-Low" }]} className="settings-full-control" />
             </section>
 
             <section className="case-card settings-card prompt-settings-card">
-              <h2>提示词模板</h2>
+              <h2>提示词模板（展示配置，预留）</h2>
               <label>
                 规格解析提示词
                 <Input.TextArea autoSize={{ minRows: 5, maxRows: 10 }} defaultValue={SPEC_PARSE_PROMPT_TEMPLATE} />
@@ -1576,7 +1621,7 @@ export default function Home() {
       <NodeEditor tree={tree} selectedPath={selectedPath} onTreeChange={setTree} onClose={() => setSelectedPath(null)} />
       <MindMapEditor
         open={editorOpen}
-        tree={tree}
+        tree={projectMindmapTree}
         onChange={(next) => {
           setTree(next);
           setSelectedPath([]);
@@ -1667,7 +1712,7 @@ export default function Home() {
         )}
       </Drawer>
       <Drawer
-        title="生成预览"
+        title="用例详情"
         open={previewPanelOpen}
         onClose={() => {
           setPreviewPanelOpen(false);
@@ -1679,6 +1724,7 @@ export default function Home() {
         <CasePreviewPanel
           previewCase={previewCase}
           previewEditing={previewEditing}
+          focusArea={previewFocus}
           onEdit={() => setPreviewEditing(true)}
           onCancel={() => setPreviewEditing(false)}
           onSave={savePreviewCase}
@@ -1691,7 +1737,7 @@ export default function Home() {
         width={520}
         extra={
           <Space>
-            <Button onClick={() => message.info("AI优化测试点将在二期接入")}>AI优化测试点</Button>
+            <Button onClick={() => message.info("AI优化测试点将在二期接入")}>AI优化测试点（预留）</Button>
             <Button type="primary" onClick={saveTestPointDraft}>保存修改</Button>
           </Space>
         }
@@ -1711,6 +1757,22 @@ export default function Home() {
               <Input value={testPointDraft.category} onChange={(event) => setTestPointDraft({ ...testPointDraft, category: event.target.value })} />
             </label>
             <label>
+              子模块
+              <Input value={testPointDraft.section || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, section: event.target.value })} />
+            </label>
+            <label>
+              测试路径
+              <Input value={testPointDraft.folder || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, folder: event.target.value })} />
+            </label>
+            <label>
+              测试维度
+              <Input value={testPointDraft.dimension || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, dimension: event.target.value })} />
+            </label>
+            <label>
+              设计方法
+              <Input value={testPointDraft.designMethod || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, designMethod: event.target.value })} />
+            </label>
+            <label>
               优先级
               <Select
                 value={testPointDraft.priority}
@@ -1724,11 +1786,32 @@ export default function Home() {
             </label>
             <label>
               来源规格片段
-              <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} value={testPointDraft.fullText} onChange={(event) => setTestPointDraft({ ...testPointDraft, fullText: event.target.value })} />
+              <Input.TextArea
+                autoSize={{ minRows: 3, maxRows: 6 }}
+                value={testPointDraft.sourceRequirement || testPointDraft.fullText || ""}
+                onChange={(event) => setTestPointDraft({ ...testPointDraft, sourceRequirement: event.target.value })}
+                placeholder="未提供"
+              />
+            </label>
+            <label>
+              简要前置条件
+              <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} value={testPointDraft.briefPrecondition || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, briefPrecondition: event.target.value })} placeholder="未提供" />
+            </label>
+            <label>
+              简要触发条件
+              <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} value={testPointDraft.briefAction || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, briefAction: event.target.value })} placeholder="未提供" />
+            </label>
+            <label>
+              简要预期结果
+              <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} value={testPointDraft.briefExpected || ""} onChange={(event) => setTestPointDraft({ ...testPointDraft, briefExpected: event.target.value })} placeholder="未提供" />
             </label>
             <div className="preview-field">
               <span>关联关键规则</span>
               <div>{keyRules.slice(0, 2).join("；") || "-"}</div>
+            </div>
+            <div className="preview-field">
+              <span>设计方法</span>
+              <div><Tag color="purple">{testPointDraft.designMethod || "未提供"}</Tag></div>
             </div>
             <div className="preview-field">
               <span>前置条件建议</span>
@@ -1841,7 +1924,9 @@ const exportColumns: ColumnsType<ExportPreviewRow> = [
   { title: "Steps", dataIndex: "Steps", width: 320, render: (value: string) => <span className="cell-preline">{value}</span> },
   { title: "Expected Result", dataIndex: "Expected Result", width: 340 },
   { title: "Execution Estimate", dataIndex: "Execution Estimate", width: 180 },
-  { title: "Man-hour Estimate", dataIndex: "Man-hour Estimate", width: 160 }
+  { title: "Man-hour Estimate", dataIndex: "Man-hour Estimate", width: 160 },
+  { title: "Status", dataIndex: "Status", width: 120 },
+  { title: "Quality Warnings", dataIndex: "Quality Warnings", width: 260, render: (value: string) => <span className="cell-preline">{value}</span> }
 ];
 
 const caseTypeOptions = [{ label: "全部", value: "all" }, ...CASE_TYPE_OPTIONS];
@@ -1855,14 +1940,6 @@ function renderTestPointGroups(
   setExpandedKeys: (keys: string[]) => void,
   onPreviewPoint?: (point: TestPointOption) => void
 ) {
-  const groups = new Map<string, TestPointOption[]>();
-  points.forEach((point) => {
-    const key = groupMode === "module" ? point.module : point.priority;
-    groups.set(key, [...(groups.get(key) || []), point]);
-  });
-  if (!expandedKeys.length && groups.size) {
-    setExpandedKeys(Array.from(groups.keys()).slice(0, 4));
-  }
   const toggleGroup = (key: string) => {
     setExpandedKeys(expandedKeys.includes(key) ? expandedKeys.filter((item) => item !== key) : [...expandedKeys, key]);
   };
@@ -1876,31 +1953,92 @@ function renderTestPointGroups(
     const ids = new Set(items.map((item) => item.id));
     setSelectedIds(selectedIds.filter((id) => !ids.has(id)));
   };
-  return Array.from(groups.entries()).map(([key, items]) => {
-    const open = expandedKeys.includes(key);
-    const checkedCount = items.filter((item) => selectedIds.includes(item.id)).length;
+  if (groupMode === "priority") {
+    const groups = new Map<string, TestPointOption[]>();
+    points.forEach((point) => {
+      groups.set(point.priority, [...(groups.get(point.priority) || []), point]);
+    });
+    return Array.from(groups.entries()).map(([key, items]) => {
+      const open = expandedKeys.includes(key);
+      const checkedCount = items.filter((item) => selectedIds.includes(item.id)).length;
+      return (
+        <div className="testpoint-group" key={key}>
+          <button className="testpoint-group-title" onClick={() => toggleGroup(key)}>
+            <span>{open ? "▾" : "▸"} {key}</span>
+            <Tag color={checkedCount ? "blue" : "default"}>{checkedCount}/{items.length}</Tag>
+          </button>
+          {open && (
+            <div className="testpoint-items">
+              <Checkbox
+                className="testpoint-group-checkall"
+                indeterminate={checkedCount > 0 && checkedCount < items.length}
+                checked={checkedCount === items.length}
+                onChange={(event) => (event.target.checked ? selectGroup(items) : unselectGroup(items))}
+              >
+                全选当前分组
+              </Checkbox>
+              {items.map((point) => (
+                <label key={point.id} className="testpoint-item">
+                  <Checkbox checked={selectedIds.includes(point.id)} onChange={() => togglePoint(point.id)} />
+                  <span onClick={() => onPreviewPoint?.(point)}>{point.title}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    });
+  }
+
+  const moduleMap = new Map<string, Map<string, TestPointOption[]>>();
+  points.forEach((point) => {
+    const moduleName = point.module || "未识别模块";
+    const sectionName = point.section || point.category || "功能校验";
+    if (!moduleMap.has(moduleName)) moduleMap.set(moduleName, new Map());
+    const sectionMap = moduleMap.get(moduleName)!;
+    sectionMap.set(sectionName, [...(sectionMap.get(sectionName) || []), point]);
+  });
+
+  return Array.from(moduleMap.entries()).map(([moduleName, sectionMap]) => {
+    const moduleKey = `module:${moduleName}`;
+    const moduleItems = Array.from(sectionMap.values()).flat();
+    const moduleOpen = expandedKeys.includes(moduleKey);
+    const moduleChecked = moduleItems.filter((item) => selectedIds.includes(item.id)).length;
     return (
-      <div className="testpoint-group" key={key}>
-        <button className="testpoint-group-title" onClick={() => toggleGroup(key)}>
-          <span>{open ? "▾" : "▸"} {key}</span>
-          <Tag color={checkedCount ? "blue" : "default"}>{checkedCount}/{items.length}</Tag>
+      <div className="testpoint-group" key={moduleKey}>
+        <button className="testpoint-group-title" onClick={() => toggleGroup(moduleKey)}>
+          <span>{moduleOpen ? "▾" : "▸"} {moduleName}</span>
+          <Tag color={moduleChecked ? "blue" : "default"}>{moduleChecked}/{moduleItems.length}</Tag>
         </button>
-        {open && (
+        {moduleOpen && (
           <div className="testpoint-items">
             <Checkbox
               className="testpoint-group-checkall"
-              indeterminate={checkedCount > 0 && checkedCount < items.length}
-              checked={checkedCount === items.length}
-              onChange={(event) => (event.target.checked ? selectGroup(items) : unselectGroup(items))}
+              indeterminate={moduleChecked > 0 && moduleChecked < moduleItems.length}
+              checked={moduleChecked === moduleItems.length}
+              onChange={(event) => (event.target.checked ? selectGroup(moduleItems) : unselectGroup(moduleItems))}
             >
               全选当前模块
             </Checkbox>
-            {items.map((point) => (
-              <label key={point.id} className="testpoint-item">
-                <Checkbox checked={selectedIds.includes(point.id)} onChange={() => togglePoint(point.id)} />
-                <span onClick={() => onPreviewPoint?.(point)}>{point.title}</span>
-              </label>
-            ))}
+            {Array.from(sectionMap.entries()).map(([sectionName, sectionItems]) => {
+              const sectionKey = `section:${moduleName}:${sectionName}`;
+              const sectionOpen = expandedKeys.includes(sectionKey);
+              const sectionChecked = sectionItems.filter((item) => selectedIds.includes(item.id)).length;
+              return (
+                <div key={sectionKey} className="testpoint-subgroup">
+                  <button className="testpoint-group-title subgroup-title" onClick={() => toggleGroup(sectionKey)}>
+                    <span>{sectionOpen ? "▾" : "▸"} {sectionName}</span>
+                    <Tag color={sectionChecked ? "blue" : "default"}>{sectionChecked}/{sectionItems.length}</Tag>
+                  </button>
+                  {sectionOpen && sectionItems.map((point) => (
+                    <label key={point.id} className="testpoint-item">
+                      <Checkbox checked={selectedIds.includes(point.id)} onChange={() => togglePoint(point.id)} />
+                      <span onClick={() => onPreviewPoint?.(point)}>{point.title}</span>
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -1911,21 +2049,32 @@ function renderTestPointGroups(
 function CasePreviewPanel({
   previewCase,
   previewEditing,
+  focusArea,
   onEdit,
   onCancel,
   onSave
 }: {
   previewCase: TestCaseItem | null;
   previewEditing: boolean;
+  focusArea: CasePreviewFocus;
   onEdit: () => void;
   onCancel: () => void;
   onSave: (item: TestCaseItem) => void;
 }) {
   const [draft, setDraft] = useState<TestCaseItem | null>(previewCase);
+  const stepsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setDraft(previewCase);
   }, [previewCase]);
+
+  useEffect(() => {
+    if (focusArea !== "steps" || !previewCase || previewEditing) return;
+    const timer = window.setTimeout(() => {
+      stepsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [focusArea, previewCase, previewEditing]);
 
   if (!previewCase || !draft) {
     return (
@@ -1961,13 +2110,42 @@ function CasePreviewPanel({
       ) : (
         <div className="preview-field-list">
           {field("用例标题", previewCase.title)}
-          {field("功能模块", moduleFromFolder(previewCase.folder))}
-          {field("测试路径", previewCase.folder)}
+          {field("Module", previewCase.module || moduleFromFolder(previewCase.folder))}
+          {field("Section", previewCase.section || "未提供")}
+          {field("Folder", previewCase.folder)}
           {field("用例类型", <Tag color="blue">{previewCase.type}</Tag>)}
           {field("优先级", <Tag color={previewCase.priority === "P0-High" ? "red" : previewCase.priority === "P1-Medium" ? "blue" : "default"}>{previewCase.priority}</Tag>)}
-          {field("前置条件", <span className="cell-preline">{previewCase.preconditions}</span>)}
-          {field("操作步骤", renderNumberedText(previewCase.steps))}
-          {field("预期结果", renderNumberedText(previewCase.expectedResult))}
+          {field("前置条件", (() => {
+            const preLines = previewCase.preconditions?.split("\n").map((l) => l.trim()).filter(Boolean) || [];
+            if (!preLines.length) return <span className="missing-warning">⚠ 缺少前置条件</span>;
+            return (
+              <ol className="preview-ordered-list">
+                {preLines.map((line, i) => <li key={i}>{line.replace(/^\d+[.、]\s*/, "")}</li>)}
+              </ol>
+            );
+          })())}
+          <div ref={stepsRef}>
+            {(() => {
+              const stepLines = previewCase.steps?.split("\n").map((l) => l.trim()).filter(Boolean) || [];
+              const expLines = previewCase.expectedResult?.split("\n").map((l) => l.trim()).filter(Boolean) || [];
+              const mismatch = stepLines.length !== expLines.length && stepLines.length > 0 && expLines.length > 0;
+              return (
+                <>
+                  {mismatch && (
+                    <div className="preview-field">
+                      <span />
+                      <div><Tag color="warning">操作步骤与预期结果数量不一致，请人工确认</Tag></div>
+                    </div>
+                  )}
+                  {field("操作步骤", renderNumberedText(previewCase.steps, "暂无操作步骤"))}
+                  {field("预期结果", renderNumberedText(previewCase.expectedResult, "暂无预期结果"))}
+                </>
+              );
+            })()}
+          </div>
+          {field("Execution Estimate", previewCase.executionEstimate || "未提供")}
+          {field("Man-hour Estimate", previewCase.manHourEstimate || "未提供")}
+          {previewCase.qualityWarnings?.length ? field("质量告警", <ul className="preview-ordered-list">{previewCase.qualityWarnings.map((item) => <li key={item}>{item}</li>)}</ul>) : null}
           {field("生成说明", "基于当前测试点和生成策略自动整理，可继续人工修订。")}
         </div>
       )}
@@ -1975,16 +2153,22 @@ function CasePreviewPanel({
   );
 }
 
-function renderNumberedText(value: string) {
+function normalizeNumberedList(items: string[]): string[] {
+  const leadingNumberRe = /^(?:\d+[.、）)]\s*|（\d+）\s*|\(\d+\)\s*|步骤\d+[：:]\s*|预期\d+[：:]\s*)/;
+  return items.map((item) => item.replace(leadingNumberRe, "").trim()).filter(Boolean);
+}
+
+function renderNumberedText(value: string, emptyText = "未提供") {
+  const leadingNumberRe = /^(?:\d+[.、）)]\s*|（\d+）\s*|\(\d+\)\s*|步骤\d+[：:]\s*|预期\d+[：:]\s*)/;
   const lines = value
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-  if (!lines.length) return <span>-</span>;
+  if (!lines.length) return <span>{emptyText}</span>;
   return (
     <ol className="preview-ordered-list">
       {lines.map((line, index) => (
-        <li key={`${line}-${index}`}>{line.replace(/^\d+[.、]\s*/, "")}</li>
+        <li key={`${index}`}>{line.replace(leadingNumberRe, "")}</li>
       ))}
     </ol>
   );
@@ -2000,17 +2184,239 @@ function formatFileSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(1)}MB`;
 }
 
+function buildPreconditionsFromPoint(point: TestPointOption): string {
+  // Generate fallback preconditions when none provided by AI.
+  const title = point.title || "";
+  const context = `${title} ${point.folder || ""} ${point.briefPrecondition || ""}`;
+  const isDisplay = /显示屏|显示板|按键|熄灭|点亮/.test(context);
+
+  if (isDisplay) {
+    const pre = ["冰箱已上电，显示板工作正常", "设备处于正常运行状态"];
+    if (/门.*关|关.*门|门关闭/.test(context)) pre.push("冰箱门处于关闭状态");
+    else if (/门.*开|开.*门|门打开|门未关/.test(context)) pre.push("冰箱门处于打开状态");
+    if (/熄灭状态|处于熄灭/.test(context) || (/点亮/.test(title) && /熄灭/.test(point.briefPrecondition || "")))
+      pre.push("显示屏处于熄灭状态");
+    else if (/点亮状态|处于点亮/.test(context) || (/熄灭/.test(title) && !/不熄灭/.test(title)))
+      pre.push("显示屏处于点亮状态");
+    return pre.map((item, i) => `${i + 1}. ${item}`).join("\n");
+  }
+
+  if (point.briefPrecondition) {
+    const parts = point.briefPrecondition.split(/[，,；;]/).map((s) => s.trim()).filter(Boolean);
+    return parts.map((item, i) => `${i + 1}. ${item}`).join("\n");
+  }
+  return "1. 冰箱已上电并联网\n2. 已进入对应功能页面";
+}
+
+function normalizeApiCases(rows: Array<Record<string, unknown>>, sourcePoints: TestPointOption[]): TestCaseItem[] {
+  // API 使用 Excel 表头作为字段名，这里转换为前端表格模型并补齐质量状态。
+  const fallback = buildCaseListFromTestPoints(sourcePoints);
+  return rows.map((row, index) => {
+    const base = fallback[index] || fallback[0];
+    const sourcePoint = sourcePoints[index] || sourcePoints[0];
+
+    // Steps: normalize (strip leading numbers, re-add when displaying)
+    const rawSteps = row.Steps;
+    const rawStepsArr = Array.isArray(rawSteps) && rawSteps.length > 0
+      ? normalizeNumberedList(rawSteps.map(String))
+      : normalizeNumberedList((String(!Array.isArray(rawSteps) && rawSteps ? rawSteps : "") || base?.steps || "").split("\n").filter(Boolean));
+    const steps = rawStepsArr.map((item, i) => `${i + 1}. ${item}`).join("\n");
+
+    // Expected Result: normalize
+    const rawExpected = row["Expected Result"];
+    const rawExpectedArr = Array.isArray(rawExpected) && rawExpected.length > 0
+      ? normalizeNumberedList(rawExpected.map(String))
+      : normalizeNumberedList((String(!Array.isArray(rawExpected) && rawExpected ? rawExpected : "") || "").split("\n").filter(Boolean));
+    const briefFallbackArr = sourcePoint?.briefExpected ? [sourcePoint.briefExpected] : [];
+    const finalExpectedArr = rawExpectedArr.length > 0 ? rawExpectedArr : briefFallbackArr;
+    const expected = finalExpectedArr.length > 0
+      ? finalExpectedArr.map((item, i) => `${i + 1}. ${item}`).join("\n")
+      : base?.expectedResult || "";
+
+    // Preconditions: use array from API, fallback to briefPrecondition-based generation
+    const rawPre = row.Preconditions;
+    let preconditions: string;
+    if (Array.isArray(rawPre) && rawPre.length > 0) {
+      preconditions = normalizeNumberedList(rawPre.map(String)).map((item, i) => `${i + 1}. ${item}`).join("\n");
+    } else if (typeof rawPre === "string" && rawPre.trim()) {
+      preconditions = normalizeNumberedList(rawPre.split("\n").filter(Boolean)).map((item, i) => `${i + 1}. ${item}`).join("\n");
+    } else {
+      preconditions = sourcePoint ? buildPreconditionsFromPoint(sourcePoint) : "1. 冰箱已上电并联网\n2. 已进入对应功能页面";
+    }
+
+    const qualityWarnings = Array.isArray(row.qualityWarnings)
+      ? row.qualityWarnings.map(String)
+      : Array.isArray(row["Quality Warnings"])
+      ? row["Quality Warnings"].map(String)
+      : typeof row["Quality Warnings"] === "string" && row["Quality Warnings"].trim()
+      ? row["Quality Warnings"].split(/\n|；|;/).map((item) => item.trim()).filter(Boolean)
+      : validateGeneratedCaseText(steps, expected, String(row.sourceRequirement || ""));
+    if (!preconditions.trim()) qualityWarnings.push("缺少前置条件");
+
+    return {
+      id: String(row.id || `case_${index + 1}`),
+      module: String(row.Module || base?.module || "-"),
+      section: String(row.Section || base?.section || "-"),
+      folder: String(row.Folder || base?.folder || "-"),
+      title: String(row.Title || base?.title || "-"),
+      type: normalizeCaseType(String(row.Type || base?.type || "Functionality")),
+      priority: normalizeCasePriority(String(row.Priority || base?.priority || "P1-Medium")),
+      preconditions,
+      steps,
+      expectedResult: expected,
+      executionEstimate: String(row["Execution Estimate"] || base?.executionEstimate || "3m"),
+      manHourEstimate: String(row["Man-hour Estimate"] || base?.manHourEstimate || "3m"),
+      sourcePath: base?.sourcePath || [String(index)],
+      status: resolveCaseStatusByWarnings(String(row.Status || row.status || ""), qualityWarnings),
+      qualityWarnings
+    };
+  });
+}
+
+function validateGeneratedCaseText(stepsText: string, expectedText: string, sourceText: string) {
+  const steps = splitNumberedText(stepsText);
+  const expected = splitNumberedText(expectedText);
+  const warnings: string[] = [];
+  if (steps.length !== expected.length) warnings.push("\u64cd\u4f5c\u6b65\u9aa4\u4e0e\u9884\u671f\u7ed3\u679c\u6570\u91cf\u4e0d\u4e00\u81f4");
+  if (expected.some((item) => item.trim().startsWith("\u9a8c\u8bc1"))) warnings.push("\u9884\u671f\u7ed3\u679c\u5b58\u5728\u5197\u4f59\u9a8c\u8bc1\u8868\u8ff0");
+  if (steps.some((item) => /执行.*测试|进行.*校验|^观察状态$|^观察功能状态$|执行.*功能/.test(item))) warnings.push("\u64cd\u4f5c\u6b65\u9aa4\u4e0d\u591f\u5177\u4f53");
+  if (/边界|阈值/.test(`${stepsText} ${expectedText}`) && !/\d+(?:\.\d+)?\s*(秒|分钟|分|℃|度|次|%)/.test(`${stepsText} ${expectedText}`)) warnings.push("边界测试缺少具体边界值");
+  if (["\u8702\u9e23\u5668", "Toast", "\u65e5\u5fd7", "\u6545\u969c\u7801"].some((word) => `${stepsText} ${expectedText}`.includes(word) && !sourceText.includes(word))) warnings.push("\u7591\u4f3c\u5f15\u5165\u9700\u6c42\u5916\u9884\u671f");
+  return warnings;
+}
+
+function splitNumberedText(value: string) {
+  return value.split(/\n+/).map((item) => item.replace(/^\d+[.、]\s*/, "").trim()).filter(Boolean);
+}
+
+function inferGroupFromDimension(dimension?: string): string {
+  const map: Record<string, string> = {
+    "正常功能": "基本功能",
+    "边界测试": "时间边界测试",
+    "异常/无效操作": "异常/无效操作",
+    "异常/边界": "异常/无效操作",
+    "状态保持": "状态保持",
+    "同步一致性": "同步一致性",
+    "UI文案": "UI文案",
+    "权限/锁定": "权限/锁定"
+  };
+  return map[dimension?.trim() || ""] || dimension?.trim() || "基本功能";
+}
+
+function inferDesignMethod(title?: string, dimension?: string): string {
+  const text = `${title || ""} ${dimension || ""}`;
+  if (/边界|阈值|不足|超过|恰好|\d+\s*(秒|分钟|分|℃|度|次)/.test(text)) return "边界值分析";
+  if (/无效|提前|中断|取消|快速|短按|松开|断电|断网|OTA/.test(text)) return "错误推测法";
+  if (/锁定|解锁|点亮|熄灭|开启|关闭|状态|保持/.test(text)) return "状态迁移测试";
+  if (/同步|一致|App|APP|插件|显示板|小爱|自动化/.test(text)) return "多端一致性";
+  if (/图标|文案|标题|按钮|指示灯|显示|UI/.test(text)) return "UI/文案/图标检查";
+  if (/反复|频繁|长时间|稳定|可靠/.test(text)) return "可靠性/稳定性";
+  return "功能路径测试";
+}
+
+const DIMENSION_LIKE_VALUES = new Set(["正常功能", "边界测试", "异常/无效操作", "异常/边界", "状态保持", "同步一致性", "UI文案", "功能校验", "规格功能", "正常场景"]);
+
+function normalizeApiTestPoint(point: TestPointOption, index: number): TestPointOption {
+  // 兼容不同模型返回的 folder/module 字段，确保列表、导图、用例生成使用同一条路径。
+  const folder = String(point.folder || point.pathNames?.join(" > ") || "");
+  const parts = folder.split(">").map((item) => item.trim()).filter(Boolean);
+  const normalizedModule = String(point.module || parts[0] || "未识别模块");
+  const module = normalizedModule === "冰箱软件测试点" ? String(parts[0] && parts[0] !== "冰箱软件测试点" ? parts[0] : "未识别模块") : normalizedModule;
+  // section should be a business function group (e.g. 自动熄灭), NOT a dimension value
+  const rawSection = String(point.section || point.category || parts[1] || "功能校验");
+  const section = DIMENSION_LIKE_VALUES.has(rawSection) ? "功能校验" : rawSection;
+  const group = point.group?.trim() || (parts[2] && !DIMENSION_LIKE_VALUES.has(parts[2]) ? parts[2] : "") || inferGroupFromDimension(point.dimension);
+  const scenario = group || parts[2] || point.dimension || "功能校验";
+  const title = String(point.title || point.fullText || `测试点 ${index + 1}`);
+  const id = String(point.id || `TP-${String(index + 1).padStart(3, "0")}`);
+  return {
+    ...point,
+    id,
+    title,
+    fullText: String(point.fullText || `${title}：${point.description || ""}`),
+    module,
+    section,
+    group,
+    category: section,
+    priority: (point.suggestedPriority || point.priority || "P1-Medium") as CasePriority,
+    path: point.path?.length ? point.path : [index],
+    pathNames: point.pathNames?.length ? point.pathNames : [module, section, scenario, title],
+    dimension: point.dimension,
+    designMethod: point.designMethod || inferDesignMethod(point.title, point.dimension),
+    description: point.description,
+    briefPrecondition: point.briefPrecondition,
+    briefAction: point.briefAction,
+    briefExpected: point.briefExpected,
+    suggestedType: point.suggestedType,
+    sourceRequirement: point.sourceRequirement,
+    needConfirm: Boolean(point.needConfirm),
+    confirmNote: point.confirmNote || "",
+    selected: point.selected !== false,
+    moduleRecognition: point.moduleRecognition || {
+      testScope: TEST_SCOPE,
+      primaryModule: module,
+      secondaryModule: section,
+      scenario,
+      testPath: folder || `${module} > ${section} > ${scenario}`,
+      confidence: 1,
+      ambiguous: Boolean(point.needConfirm),
+      candidatePaths: []
+    }
+  };
+}
+
+function resolveCaseStatus(item: TestCaseItem) {
+  if (item.qualityWarnings?.length) return "待确认";
+  if (item.status === "已编辑" || item.status === "待确认" || item.status === "已生成" || item.status === "生成失败") return item.status;
+  if (!item.title || !item.steps || !item.expectedResult) return "生成失败";
+  return "已生成";
+}
+
+function normalizeCaseType(value: string) {
+  const text = value.trim();
+  if (["功能", "功能测试", "主流程", "正常功能"].includes(text)) return "Functionality";
+  if (["边界", "边界测试", "异常", "异常测试", "无效操作"].includes(text)) return "Exception & Boundary";
+  if (["可用性", "易用性", "UI", "显示"].includes(text)) return "Usability";
+  if (["集成", "同步", "联动"].includes(text)) return "Integration";
+  if (["恢复", "恢复测试"].includes(text)) return "Recovery";
+  if (["稳定性", "压力", "可靠性"].includes(text)) return "Stability";
+  return text || "Functionality";
+}
+
+function normalizeCasePriority(value: string): CasePriority {
+  const text = value.trim();
+  if (["P0", "High", "高", "高优先级", "P0 - High"].includes(text)) return "P0-High";
+  if (["P1", "Medium", "中", "中优先级", "P1 - Medium"].includes(text)) return "P1-Medium";
+  if (["P2", "Low", "低", "低优先级", "P2 - Low"].includes(text)) return "P2-Low";
+  return (["P0-High", "P1-Medium", "P2-Low"].includes(text) ? text : "P1-Medium") as CasePriority;
+}
+
+function resolveCaseStatusByWarnings(rawStatus: string, warnings: string[]) {
+  if (warnings.length) return "待确认" as TestCaseItem["status"];
+  if (rawStatus === "已编辑" || rawStatus === "待确认" || rawStatus === "已生成" || rawStatus === "生成失败") return rawStatus as TestCaseItem["status"];
+  return "已生成" as TestCaseItem["status"];
+}
+
+function sanitizeSuccessMessage(messageText: unknown, caseCount: number) {
+  const fallback = `测试用例生成成功，共生成 ${caseCount} 条用例`;
+  if (typeof messageText !== "string") return fallback;
+  const text = messageText.trim();
+  if (!text || text === "????" || text.includes("undefined") || text.includes("[object Object]")) return fallback;
+  return text;
+}
+
 function moduleFromFolder(folder: string) {
-  return splitCasePath(folder).module;
+  return splitCasePath(folder).primaryModule;
 }
 
 function splitCasePath(folder: string) {
   const parts = folder.split(">").map((item) => item.trim()).filter(Boolean);
   return {
-    root: parts[0] || ROOT_MODULE,
-    module: parts[1] || "-",
-    subModule: parts[2] || "-",
-    scenario: parts[3] || "-"
+    primaryModule: parts[0] || "-",
+    secondaryModule: parts[1] || "-",
+    scenario: parts[2] || "-",
+    module: parts[0] || "-",
+    subModule: parts[1] || "-"
   };
 }
 

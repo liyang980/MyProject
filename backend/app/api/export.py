@@ -15,6 +15,7 @@ XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 
 def _preview_payload(cases: list[dict[str, str]]) -> ExportPreviewResponse:
+    # 预览统计与实际导出共用同一批扁平化用例，避免页面数字和文件不一致。
     priority_counts = {"P0-High": 0, "P1-Medium": 0, "P2-Low": 0}
     for case in cases:
         priority = case.get("Priority", "P1-Medium")
@@ -29,6 +30,7 @@ def _preview_payload(cases: list[dict[str, str]]) -> ExportPreviewResponse:
 
 @router.post("/export/excel", response_model=ExportExcelResponse)
 def export_tree_excel(payload: ExportExcelRequest) -> ExportExcelResponse:
+    # 兼容旧下载方式：先落盘再返回 /exports URL，生产环境下该路径也受鉴权保护。
     try:
         validate_four_level_tree(payload.tree_data)
     except Exception as exc:
@@ -49,6 +51,7 @@ def preview_tree_excel(payload: ExportExcelRequest) -> ExportPreviewResponse:
 
 @router.post("/export")
 def export_tree_excel_stream(payload: ExportExcelRequest) -> Response:
+    # 新页面优先使用流式下载，减少服务端长期保留导出文件。
     try:
         validate_four_level_tree(payload.tree_data)
     except Exception as exc:
