@@ -192,6 +192,7 @@ def _repair_test_point_dict(p: dict, index: int) -> dict:
     return q
 
 def _normalize_deepseek_test_points_payload(raw: Any) -> dict:
+    # DeepSeek 偶尔会把目标 JSON 包进 data/result/outputSchema；这里统一修复成接口模型。
     if not isinstance(raw, dict):
         raise HTTPException(status_code=502, detail="AI 返回格式异常：根节点不是 JSON 对象")
     data = _unwrap_test_points_payload(raw)
@@ -240,6 +241,7 @@ def _unwrap_cases_payload(raw: dict) -> dict:
 
 
 def _normalize_deepseek_cases_payload(raw: Any) -> dict:
+    # 用例生成同样做结构修复，保障前端表格拿到稳定的 cases/summary。
     if not isinstance(raw, dict):
         raise HTTPException(status_code=502, detail="AI 返回格式异常：根节点不是 JSON 对象")
     data = _unwrap_cases_payload(raw)
@@ -256,6 +258,7 @@ def _normalize_deepseek_cases_payload(raw: Any) -> dict:
 
 
 def _generate_test_points_with_deepseek(payload: GenerateTestPointsRequest) -> GenerateTestPointsResponse:
+    # 真实模型生成：提示词要求严格 JSON，返回后仍执行归一化和 Pydantic 校验。
     # 让模型一次性返回 moduleTree/testPoints/parseSummary，前端只消费这份结构化结果。
     # 注意：user 消息里不要嵌套 outputSchema 等“示例 JSON”，否则模型容易把结果包在 outputSchema 里导致校验失败。
     system = (
@@ -296,8 +299,11 @@ def _generate_test_points_with_deepseek(payload: GenerateTestPointsRequest) -> G
         ) from exc
     if not response.moduleTree or not response.testPoints:
         raise HTTPException(status_code=502, detail="未识别到有效测试点，请补充需求描述后重试")
+    # 模型输出只作为初稿，落库/返前端前必须统一模块、路径、标题、优先级等字段。
     normalized_points = _normalize_generated_test_points(response.testPoints)
+    # 自动补点只基于原始需求文本中的明确信号，避免凭空制造需求外测试点。
     normalized_points = _supplement_points_on_demand(normalized_points, payload.requirementText)
+    # 最终树由归一化后的测试点反推，确保 moduleTree 与 testPoints 完全一致。
     normalized_tree = _points_to_tree(normalized_points)
     need_confirm = [point.title for point in normalized_points if point.needConfirm]
     parse_summary = response.parseSummary.model_copy(
@@ -312,6 +318,7 @@ def _generate_test_points_with_deepseek(payload: GenerateTestPointsRequest) -> G
 
 
 def _generate_test_cases_with_deepseek(payload: GenerateTestCasesRequest) -> GenerateTestCasesResponse:
+    # 已确认测试点生成用例，要求模型不要引入需求之外的蜂鸣器、Toast、日志等。
     # selectedTestPoints 是生成边界；requirementText/sourceRequirement 是事实依据，防止模型扩写无关用例。
     if not payload.selectedTestPoints:
         raise HTTPException(status_code=400, detail="请至少选择一个测试点")
@@ -343,6 +350,7 @@ def _generate_test_cases_with_deepseek(payload: GenerateTestCasesRequest) -> Gen
         ) from exc
     if not response.cases:
         raise HTTPException(status_code=502, detail="测试用例生成失败，请检查 API 配置或稍后重试")
+    # 生成结果会再次经过字段形态和质量检查，Quality Warnings 交给前端展示。
     validated = validateGeneratedCases(response.cases, payload.requirementText, payload.selectedTestPoints)
     summary = _normalize_summary(response.summary, validated)
     response = GenerateTestCasesResponse(cases=validated, summary=summary)
@@ -353,6 +361,7 @@ def _chat_json(system: str, user: str) -> dict:
     # DeepSeek 走 OpenAI 兼容接口，并强制 json_object，失败直接向前端抛错，不做 mock fallback。
     client = _deepseek_client()
     try:
+        # response_format=json_object 可降低模型输出 Markdown 的概率，但仍需后续 JSON 解析兜底。
         response = client.chat.completions.create(
             model=settings.deepseek_model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -382,6 +391,7 @@ def _chat_json(system: str, user: str) -> dict:
 
 
 def _build_points(text: str, extra: str) -> list[GeneratedTestPoint]:
+    # Mock/兜底生成：按关键词和规则启发式构造测试点，保证无模型时可演示流程。
     # Mock 模式也尽量按真实业务规则拆点，方便本地验证两阶段流程和页面状态。
     source = "\n".join(item for item in [text, extra] if item)
     if _is_display_screen_control(source):
@@ -791,6 +801,7 @@ def _threshold_is_no_operation(text: str, raw: str) -> bool:
 
 
 def _supplement_points_on_demand(points: list[GeneratedTestPoint], requirement_text: str) -> list[GeneratedTestPoint]:
+    # 根据需求文本补充边界、异常、同步等高价值测试点，避免只生成主流程。
     # 只在需求文本出现对应信号时补点：阈值/边界、状态保持、无效条件，不做强制凑维度。
     if not points:
         return points
@@ -1117,6 +1128,7 @@ def _validate_case_text(point: GeneratedTestPoint, steps: list[str], expected: l
 
 
 def validateGeneratedCases(cases: Any, requirement_text: str = "", selected_points: list[GeneratedTestPoint] | None = None) -> list[dict]:
+    # 后端最后一道用例质量门：修正字段形态、标记风险，不直接丢弃模型结果。
     # 质量检查只打标不阻断展示；前端据此显示“待确认”状态。
     if not isinstance(cases, list):
         return []

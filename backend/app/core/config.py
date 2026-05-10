@@ -9,6 +9,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
+    """集中声明运行配置，字段名自动映射为同名大写环境变量。"""
+
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
     app_env: str = "local"
@@ -30,6 +32,12 @@ class Settings(BaseSettings):
     feishu_app_id: str = ""
     feishu_app_secret: str = ""
     cors_origins_raw: str = "http://localhost:5173,http://127.0.0.1:5173"
+    access_password: str = ""
+    access_password_sha256: str = ""
+    auth_token_secret: str = ""
+    auth_token_ttl_seconds: int = 28800
+    max_upload_bytes: int = 50 * 1024 * 1024
+    frontend_dist_raw: str = "../frontend/dist"
     excel_default_type: str = "Functionality"
     excel_default_priority: str = "P0 - High"
     excel_default_preconditions: str = "冰箱已上电并绑定 APP"
@@ -44,9 +52,22 @@ class Settings(BaseSettings):
     def exports_dir(self) -> Path:
         return self.data_dir / "exports"
 
+    @cached_property
+    def frontend_dist_dir(self) -> Path:
+        """生产模式托管前端 dist；本地开发时目录不存在也不会影响 API 启动。"""
+        path = Path(self.frontend_dist_raw)
+        if path.is_absolute():
+            return path
+        return (BACKEND_DIR / path).resolve()
+
     @property
     def cors_origins(self) -> list[str]:
         return [item.strip() for item in self.cors_origins_raw.split(",") if item.strip()]
+
+    @property
+    def auth_enabled(self) -> bool:
+        """生产环境默认要求登录，本地只有配置口令后才启用。"""
+        return bool(self.access_password or self.access_password_sha256 or self.app_env.lower() == "production")
 
     @property
     def generation_token_limit(self) -> int:

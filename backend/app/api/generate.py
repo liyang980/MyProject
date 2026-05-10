@@ -10,6 +10,7 @@ router = APIRouter()
 
 @router.post("/generate", response_model=GenerateResponse)
 async def generate(payload: GenerateRequest) -> GenerateResponse:
+    # 旧版导图生成接口仍保留；新版页面主要使用 /test-points/generate 两阶段流程。
     document_text = (payload.document_text or payload.text or "").strip()
     provider = get_provider(payload.provider)
     result = await provider.generate_test_tree(document_text, payload.custom_prompt)

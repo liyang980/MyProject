@@ -23,6 +23,7 @@ interface Props {
 }
 
 export default function NodeEditor({ tree, selectedPath, onTreeChange, onClose }: Props) {
+  // 轻量抽屉编辑器用于普通导图点击；全屏编辑器负责更复杂的拖拽和批量操作。
   if (!tree || selectedPath === null) return null;
   const node = getNodeByPath(tree, selectedPath);
   const isRoot = selectedPath.length === 0;
@@ -31,6 +32,7 @@ export default function NodeEditor({ tree, selectedPath, onTreeChange, onClose }
   const { scenario, expected } = splitScenarioExpected(node.name);
 
   const updateLeaf = (nextScenario: string, nextExpected: string) => {
+    // 叶子节点在存储时仍合并为「场景：预期」，以兼容后端导出校验。
     onTreeChange(updateNode(tree, selectedPath, (target) => (target.name = joinScenarioExpected(nextScenario, nextExpected))));
   };
 

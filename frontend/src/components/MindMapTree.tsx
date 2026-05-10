@@ -22,7 +22,7 @@ interface Props {
 }
 
 const branchPalette = [
-  { main: "#2563EB", soft: "#DBEAFE", pale: "#EFF6FF" },
+  { main: "#3B82F6", soft: "#DBEAFE", pale: "#EFF6FF" },
   { main: "#16A34A", soft: "#DCFCE7", pale: "#F0FDF4" },
   { main: "#F97316", soft: "#FFEDD5", pale: "#FFF7ED" },
   { main: "#8B5CF6", soft: "#EDE9FE", pale: "#F5F3FF" },
@@ -31,12 +31,14 @@ const branchPalette = [
 ];
 
 export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full", showHeader = true, initialDepth, fitSignal }: Props) {
+  // ECharts 实例保存在 ref 中，用于外部触发适应视图、居中和尺寸重算。
   const chartRef = useRef<ReactECharts>(null);
   const [internalDepth, setInternalDepth] = useState(initialDepth ?? 4);
   const [activeSourceRef, setActiveSourceRef] = useState<string | null>(null);
   const depth = initialDepth ?? internalDepth;
 
   const displayTree = useMemo(() => {
+    // 摘要模式会压缩叶子，只展示每个模块下的代表性测试点。
     if (!tree) return null;
     const normalized = annotatePaths(tree);
     return mode === "summary" ? buildSummaryMindmap(normalized) : normalized;
@@ -51,6 +53,7 @@ export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full"
   }, [initialDepth]);
 
   useEffect(() => {
+    // 解析后或容器尺寸变化时延迟 resize，避免图表在隐藏/刚渲染时计算到 0 宽高。
     const timer = window.setTimeout(() => {
       const instance = chartRef.current?.getEchartsInstance();
       instance?.resize();
@@ -123,7 +126,7 @@ export default function MindMapTree({ tree, keyword, onSelectPath, mode = "full"
         },
         emphasis: {
           focus: "descendant",
-          lineStyle: { color: "#2563eb", width: 2 }
+          lineStyle: { color: "#3b82f6", width: 2 }
         },
         animationDuration: 220,
         animationDurationUpdate: 220
@@ -217,6 +220,7 @@ interface SummaryNode extends TreeNode {
 }
 
 function buildSummaryMindmap(tree: TreeNode): SummaryNode {
+  // 摘要导图限制每个模块的展示数量，保证首页三栏布局里仍能读清。
   const modules = (tree.children || []).slice(0, 6);
   const singleModule = modules.length === 1;
   return {
@@ -281,6 +285,7 @@ function decoratePreviewTree(
   inheritedColor: string,
   activeSourceRef: string | null
 ): PreviewNode {
+  // 给 ECharts 节点补充颜色、匹配状态和 tooltip 所需信息，不改动原始树。
   const summarySingleModule = mode === "summary" && level === 1 && Boolean(node.source_ref === "__single_module__");
   const branch = branchPalette[branchIndex % branchPalette.length];
   const branchColor = level === 1 && !summarySingleModule ? branch.main : inheritedColor;
@@ -341,7 +346,7 @@ function getNodeBackground(level: number, mode: MindMapMode, branchIndex: number
     const colors = ["#dbeafe", "#ecfdf5", "#ffffff", "#f5f3ff", "#ffffff"];
     return colors[Math.min(level, colors.length - 1)];
   }
-  if (level === 0) return "#2563eb";
+  if (level === 0) return "#3b82f6";
   if (level === 1) return branchPalette[branchIndex % branchPalette.length].soft;
   if (level === 2) return branchPalette[branchIndex % branchPalette.length].pale;
   return "#ffffff";
@@ -387,6 +392,7 @@ function parseFullNameDetails(value: string): TooltipDetails {
 }
 
 function formatTooltip(data?: PreviewNode) {
+  // tooltip 里展示完整信息，弥补节点标签被截断的阅读成本。
   if (!data) return "";
   const details = data.tooltipDetails || parseFullNameDetails(data.fullName || data.name || "");
   const rows = [
@@ -517,7 +523,7 @@ const richLabel = {
   },
   tag: {
     fontSize: 10,
-    color: "#2563eb",
+    color: "#3b82f6",
     backgroundColor: "#eff6ff",
     borderColor: "#bfdbfe",
     borderWidth: 1,
@@ -558,7 +564,7 @@ const summaryRichLabel = {
   },
   tag: {
     fontSize: 10,
-    color: "#2563eb",
+    color: "#3b82f6",
     backgroundColor: "#eff6ff",
     borderColor: "#bfdbfe",
     borderWidth: 1,

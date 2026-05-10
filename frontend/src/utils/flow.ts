@@ -46,6 +46,7 @@ interface NodeMetric {
 }
 
 export function treeToFlow(treeData: TreeNode, collapsedIds = new Set<string>()): { nodes: MindmapFlowNode[]; edges: Edge[]; tree: TreeNode } {
+  // 布局分两步：先统计每个节点尺寸，再根据子树中心计算坐标。
   const tree = ensureTreeIds(treeData);
   const nodes: MindmapFlowNode[] = [];
   const edges: Edge[] = [];
@@ -144,6 +145,7 @@ export function treeToFlow(treeData: TreeNode, collapsedIds = new Set<string>())
 }
 
 export function flowToTree(nodes: Node[], edges: Edge[]): TreeNode | null {
+  // 保存时按 React Flow 边关系重建树，并用 y 坐标恢复同级节点顺序。
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const childIds = new Set(edges.map((edge) => edge.target));
   const root = nodes.find((node) => !childIds.has(node.id));
@@ -190,6 +192,7 @@ function estimateNodeSize({
   collapsed: boolean;
   childCount: number;
 }) {
+  // 中文字符按更宽视觉长度估算，减少节点文字溢出和频繁换行。
   const limits = LEVEL_SIZE_LIMITS[Math.min(level, LEVEL_SIZE_LIMITS.length - 1)];
   const widthText = isLeaf ? `${scenario} ${expected}` : name;
   const width = clamp(

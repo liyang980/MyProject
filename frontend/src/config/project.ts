@@ -78,6 +78,7 @@ export const CASE_GENERATION_PROMPT_TEMPLATE = `你是资深冰箱软件测试�
 
 // 本地兜底识别仅用于 Mock/辅助展示；真实 DeepSeek 结果以 API 返回的动态模块为准。
 export function recognizeModule(text: string): ModuleRecognition {
+  // 本地兜底识别用于 Mock/辅助展示；真实业务分类优先采用后端 DeepSeek 返回。
   const value = text || "";
   if (/OTA|升级|版本|固件包|回滚/i.test(value)) return createRecognition("OTA", matchAny(value, ["升级异常", "升级后功能回归", "版本校验", "OTA升级"], "OTA升级"), inferScenario(value, "升级验证"), 0.92);
   if (/显示板|面板|组合键|按键|WiFi灯|解锁|锁定|蜂鸣器|数码管|指示灯/i.test(value)) return createRecognition("显示板", inferDisplaySection(value), inferScenario(value, "功能校验"), 0.9);
@@ -150,6 +151,7 @@ function resolveGroupFromPoint(point: TestPointOption, folderParts: string[]): s
 
 // 将 API 返回的测试点列表重新组织为导图树，保持原始 testPoints 不被改写。
 export function buildProjectTreeFromTestPoints(points: TestPointOption[]): TreeNode {
+  // 前端展示树由测试点列表反推，确保“列表勾选”和“导图展示”使用同一份数据。
   const moduleRoots = new Map<string, TreeNode>();
   points.forEach((point) => {
     const module = point.module || point.moduleRecognition?.primaryModule || "未识别模块";
@@ -208,6 +210,7 @@ function addPathNode(moduleRoots: Map<string, TreeNode>, path: string[], leaf: T
 
 // 模块筛选控件优先使用当前解析结果，避免展示与本次需求无关的固定模块树。
 export function moduleCascaderOptions(points?: TestPointOption[]) {
+  // 过滤器优先使用本次解析出的动态模块，避免固定模块树干扰当前需求。
   if (points?.length) {
     const tree = buildProjectTreeFromTestPoints(points);
     const moduleNodes = tree.name === "冰箱软件测试点" ? tree.children || [] : [tree];

@@ -1,0 +1,12 @@
+services:
+  fridge-test-tool:
+    build: .
+    container_name: fridge-test-tool
+    env_file:
+      - .env.production
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/backend/data
+      - ./logs:/app/backend/logs
+    restart: unless-stopped

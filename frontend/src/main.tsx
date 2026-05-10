@@ -10,7 +10,7 @@ import "./styles.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ConfigProvider locale={zhCN} theme={{ token: { borderRadius: 6, colorPrimary: "#2563eb" } }}>
+    <ConfigProvider locale={zhCN} theme={{ token: { borderRadius: 6, colorPrimary: "#3B82F6" } }}>
       <App />
     </ConfigProvider>
   </React.StrictMode>

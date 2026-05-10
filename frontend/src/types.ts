@@ -11,6 +11,7 @@ export interface TreeNode {
   children?: TreeNode[] | null;
 }
 
+// 当前页面支持 Mock 和 DeepSeek 两种模式；真实团队部署通常使用 DeepSeek。
 export type AIProvider = "mock" | "deepseek";
 
 export interface ParseResult {
@@ -34,6 +35,7 @@ export interface GenerateResponse {
 }
 
 export interface ExportPreviewRow {
+  // 字段名直接采用 Excel 表头，便于前后端预览和导出共用。
   key: string;
   path: number[];
   Module: string;
@@ -124,6 +126,7 @@ export interface TestPointOption {
 }
 
 export interface TestPointGeneratePayload {
+  // 新版两阶段生成的第一阶段入参：需求正文、补充要求、模型名。
   requirementText: string;
   extraRequirement: string;
   model: string;

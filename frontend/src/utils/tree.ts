@@ -13,6 +13,7 @@ export function createNodeId(): string {
 }
 
 export function ensureTreeIds(tree: TreeNode): TreeNode {
+  // 导图编辑器依赖稳定 id；这里顺手去重，避免模型返回重复 id。
   const used = new Set<string>();
   const walk = (node: TreeNode): TreeNode => {
     let id = node.id || createNodeId();
@@ -167,6 +168,7 @@ export function getPathNamesById(tree: TreeNode, id: string): string[] {
 }
 
 export function flattenForPreview(tree: TreeNode): ExportPreviewRow[] {
+  // 将四级树拍平成导出预览行，字段名与后端/Excel 表头保持一致。
   const rows: ExportPreviewRow[] = [];
   const walk = (node: TreeNode, namePath: string[], indexPath: number[]) => {
     if (node.children?.length) {
@@ -207,6 +209,7 @@ export function scenarioToSteps(scenario: string): string {
 }
 
 export function analyzeQuality(tree: TreeNode) {
+  // 质量检查是启发式提示：用于暴露缺口，不阻断用户继续编辑或导出。
   const rows = flattenForPreview(tree);
   const actionWords = ["点击", "打开", "关闭", "进入", "退出", "断电", "上电", "拔插", "设置", "等待", "保持", "触发"];
   const expectedWords = ["应", "显示", "推送", "响", "停止", "恢复", "保持", "降至", "不触发", "同步", "报警"];
@@ -234,6 +237,7 @@ export function coverageStats(tree: TreeNode) {
 }
 
 export function validateExportTree(tree: TreeNode): string[] {
+  // 导出前校验四级结构，叶子节点必须能拆出「场景：预期」。
   const problems: string[] = [];
   const walk = (node: TreeNode, depth: number, path: string[]) => {
     const nextPath = [...path, node.name || "(未命名)"];

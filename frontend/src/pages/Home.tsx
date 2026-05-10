@@ -8,6 +8,7 @@ import type { ColumnsType } from "antd/es/table";
 import type { UploadProps } from "antd";
 import { AlertTriangle, Bot, CheckCircle2, Clock3, Copy, Download, FileSpreadsheet, FileText, Layers3, Lightbulb, ListChecks, Maximize2, Search, Snowflake, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Key, type ReactNode } from "react";
+import { clearAuthToken } from "../api/auth";
 import { downloadExcel, exportMarkdown, parseFile, parseText, previewExcel } from "../api/client";
 import { generateTestCases, generateTestPoints } from "../api/testGeneration";
 import MindMapEditor from "../components/MindMapEditor";
@@ -28,11 +29,12 @@ type CasePreviewFocus = "base" | "steps";
 const STORAGE_KEY = "fridge-testpoint-tree";
 /** 本地存储：用例工作台行数据 */
 const CASE_STORAGE_KEY = "fridge-test-cases";
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 const moduleTabs: Array<{ key: AppModule; label: string }> = [
   { key: "spec", label: "规格解析" },
   { key: "cases", label: "用例生成" },
-  { key: "exports", label: "导出记录" },
+  { key: "exports", label: "导出记录（预留）" },
   { key: "settings", label: "设置" }
 ];
 
@@ -44,6 +46,7 @@ const statusMeta: Record<ParseStatus, { label: string; color: string; text: stri
 };
 
 export default function Home() {
+  // 页面采用单页工作台结构：规格解析、用例生成、导出预留、设置共用同一份状态。
   const [activeModule, setActiveModule] = useState<AppModule>("spec");
   const [text, setText] = useState("");
   const [customPrompt, setCustomPrompt] = useState("");
@@ -118,14 +121,21 @@ export default function Home() {
   const [testPointUnconfirmedOnly, setTestPointUnconfirmedOnly] = useState(false);
   const [modulesExpanded, setModulesExpanded] = useState(false);
   const [rulesExpanded, setRulesExpanded] = useState(false);
+
+  function handleLogout() {
+    clearAuthToken();
+    window.location.reload();
+  }
   const [suggestionExpanded, setSuggestionExpanded] = useState(false);
 
   const leafCount = useMemo(() => (tree ? countLeaves(tree) : 0), [tree]);
   const modules = useMemo(() => {
+    // 模块统计优先使用本次 API 返回的测试点，树结构只作为兼容旧数据的兜底。
     if (apiTestPoints.length > 0) return Array.from(new Set(apiTestPoints.map((point) => point.module).filter(Boolean)));
     return extractModules(tree);
   }, [apiTestPoints, tree]);
   const keyRules = useMemo(() => {
+    // 关键规则用于左侧摘要和测试点详情，不参与后端生成，只辅助人工理解。
     if (apiTestPoints.length > 0) {
       const titles = apiTestPoints.map((point) => point.title).filter(Boolean);
       const controlPatterns = /自动|无操作|无按键|分钟|分钟后|阈值|边界|门关|门开|不触发|保持|互斥|联动|同步|状态|若|当.*则/;
@@ -191,6 +201,7 @@ export default function Home() {
   );
   const rawTestPoints = useMemo(() => apiTestPoints, [apiTestPoints]);
   const testPoints = useMemo(
+    // 删除、编辑、勾选都不直接改 API 原始结果，而是通过 override/excluded 合成当前视图。
     () => rawTestPoints.filter((point) => !excludedSpecTestPointIds.includes(point.id)).map((point) => ({ ...point, ...testPointOverrides[point.id] })),
     [excludedSpecTestPointIds, rawTestPoints, testPointOverrides]
   );
@@ -212,6 +223,7 @@ export default function Home() {
   }, [selectedSpecTestPointIds, testPointModuleFilter, testPointPriorityFilter, testPointRiskOnly, testPointTypeFilter, testPointUnconfirmedOnly, testPoints]);
   const projectMindmapTree = useMemo(() => (testPoints.length ? buildProjectTreeFromTestPoints(testPoints) : tree), [testPoints, tree]);
   const parseQualityChecks = useMemo(() => {
+    // 解析质量提示只用于前端展示，帮助用户补充需求，不会阻断进入用例生成。
     const allText = tree ? collectTreeText(tree) : "";
     return [
       { label: "功能模块", ok: modules.length > 0 },
@@ -222,6 +234,7 @@ export default function Home() {
     ];
   }, [modules.length, tree]);
   const selectedTestPoints = useMemo(
+    // 用例生成严格以用户当前勾选的测试点为边界，防止隐含生成未确认内容。
     () => testPoints.filter((point) => selectedTestPointIds.includes(point.id)),
     [selectedTestPointIds, testPoints]
   );
@@ -241,6 +254,7 @@ export default function Home() {
     `耗时 ${parseDuration ? `${(parseDuration / 1000).toFixed(1)}s` : "-"}`
   ].join("｜");
 
+  // 当前产品要求每次打开都从空白工作台开始，因此主动清掉历史草稿。
   useEffect(() => {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(CASE_STORAGE_KEY);
@@ -258,11 +272,13 @@ export default function Home() {
     }
   }, []);
 
+  // 仅在解析成功后持久化导图，避免失败或重新解析时展示上一轮结果。
   useEffect(() => {
     if (tree && parseStatus === "success") localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));
     if (!tree || parseStatus !== "success") localStorage.removeItem(STORAGE_KEY);
   }, [parseStatus, tree]);
 
+  // 用例草稿与测试点树一样按浏览器隔离，不上传到服务端。
   useEffect(() => {
     localStorage.removeItem(CASE_STORAGE_KEY);
   }, []);
@@ -277,6 +293,7 @@ export default function Home() {
   }, [activeModule, caseList.length, tree]);
 
   useEffect(() => {
+    // 解析成功后自动展开前几个模块，让用户先看到可操作的测试点分组。
     if (!testPoints.length || expandedTestModules.length) return;
     const moduleKeys = Array.from(new Set(testPoints.map((point) => `module:${point.module || "未识别模块"}`)));
     const sectionKeys = Array.from(
@@ -285,6 +302,7 @@ export default function Home() {
     setExpandedTestModules([...moduleKeys.slice(0, 3), ...sectionKeys.slice(0, 6)]);
   }, [expandedTestModules.length, testPoints]);
 
+  // 这里保留自动全选逻辑的旧代码，但当前交互改为由解析结果 selected 字段控制。
   useEffect(() => {
     return;
     if (!testPoints.length || selectedSpecTestPointIds.length) return;
@@ -292,6 +310,7 @@ export default function Home() {
   }, [selectedSpecTestPointIds.length, testPoints]);
 
   useEffect(() => {
+    // 列表视图预览复用后端 Excel flatten 逻辑，保证页面与导出字段一致。
     if (parseStatus !== "success" || !tree || !testPoints.length) {
       setListPreview(null);
       return;
@@ -314,10 +333,14 @@ export default function Home() {
   }, [tree]);
 
   const uploadProps: UploadProps = {
-    accept: ".docx,.pdf,.txt,.xlsx",
+    accept: ".docx,.pdf,.txt,.md",
     showUploadList: selectedFile ? { showRemoveIcon: true } : false,
     maxCount: 1,
     beforeUpload: (file) => {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        message.error("文件过大，请上传不超过 50MB 的文件");
+        return Upload.LIST_IGNORE;
+      }
       setSelectedFile(file);
       return false;
     },
@@ -356,6 +379,7 @@ export default function Home() {
     localStorage.removeItem(CASE_STORAGE_KEY);
 
     try {
+      // 解析分两段：先把文件/文本转纯文本，再把纯文本交给测试点生成接口。
       const parsed = selectedFile ? await parseFile(selectedFile) : await parseText(text);
       const sourceText = parsed.text || text;
       const result = await generateTestPoints({
@@ -496,6 +520,7 @@ export default function Home() {
     }
     setLoading(true);
     try {
+      // 树导出走后端流式下载；已生成用例导出走前端 ExcelJS，二者保持现有分工。
       await downloadExcel(tree);
       setPreviewOpen(false);
       message.success("Excel 已导出");
@@ -574,6 +599,7 @@ export default function Home() {
     setSelectedCaseIds([]);
     localStorage.removeItem(CASE_STORAGE_KEY);
     try {
+      // 真实 DeepSeek 返回后仍统一归一化，避免模型字段命名波动直接污染表格。
       const response = await generateTestCases({
         requirementText: text,
         extraRequirement: customPrompt,
@@ -863,7 +889,8 @@ export default function Home() {
         <Space wrap className="top-status">
           <Tag color="blue">当前模型：{aiProvider === "deepseek" ? "DeepSeek" : "Mock AI"}</Tag>
           <Tag color={apiConnected === false ? "red" : "green"}>API 状态：{apiConnected === false ? "未连接" : "已连接"}</Tag>
-          <Tag color="default">本地个人版</Tag>
+          <Tag color="default">团队内网版</Tag>
+          <Button size="small" onClick={handleLogout}>退出</Button>
         </Space>
       </Layout.Header>
 
@@ -881,7 +908,7 @@ export default function Home() {
                   <UploadCloud size={28} />
                 </p>
                 <p className="ant-upload-text">点击上传规格书文件</p>
-                <p className="ant-upload-hint">支持 PDF、Word、Excel、TXT 格式，最大 50MB</p>
+                <p className="ant-upload-hint">支持 PDF、Word、TXT、Markdown 格式，最大 50MB</p>
               </Upload.Dragger>
               {selectedFile && (
                 <div className="uploaded-file-line">
@@ -1062,9 +1089,9 @@ export default function Home() {
                       menu={{
                         items: [
                           { key: "all", label: "重新解析全部" },
-                          { key: "points", label: "仅重新生成测试点" },
-                          { key: "rules", label: "仅重新识别关键规则" },
-                          { key: "prompt", label: "根据补充要求重新解析" }
+                          { key: "points", label: "仅重新生成测试点（预留）" },
+                          { key: "rules", label: "仅重新识别关键规则（预留）" },
+                          { key: "prompt", label: "根据补充要求重新解析（预留）" }
                         ],
                         onClick: ({ key }) => {
                           if (key !== "all") message.info("当前版本将复用完整解析逻辑处理该选项");
@@ -1241,7 +1268,7 @@ export default function Home() {
                             setPreviewPanelOpen(true);
                           }}
                         >
-                          预览生成结果
+                          预览生成结果（预留）
                         </Button>
                         <Button type="primary" loading={caseGenerating} onClick={startWorkbenchGenerate}>立即生成</Button>
                       </div>
@@ -1306,6 +1333,7 @@ export default function Home() {
           </section>
         )}
 
+        {/* 旧版用例页入口已从导航移除，保留代码便于后续比对或回滚。 */}
         {activeModule === "cases_old" && (
           <section className="case-page">
             {!tree && !caseList.length ? (
@@ -1410,6 +1438,7 @@ export default function Home() {
           </section>
         )}
 
+        {/* 旧版导图工作台入口已从导航移除，当前不作为可见功能。 */}
         {activeModule === "cases_old" && (
           <section className="panel case-workspace">
             <div className="workbench-header">
@@ -1504,7 +1533,7 @@ export default function Home() {
 
         {activeModule === "exports" && (
           <section className="panel placeholder-page">
-            <h2>导出记录</h2>
+            <h2>导出记录（预留）</h2>
             <p>导出记录模块已预留。当前 Excel 导出预览与导出能力仍保留在“用例生成”页。</p>
             <Button type="primary" disabled={!tree} icon={<FileSpreadsheet size={16} />} onClick={handleOpenExcelPreview}>
               打开当前导出预览
@@ -1531,6 +1560,7 @@ export default function Home() {
               </div>
             </section>
 
+            {/* 项目模块配置还没有保存/加载接口，暂作为二期配置中心预留。 */}
             {false && (
             <section className="case-card settings-card">
               <div className="case-table-title-row">
@@ -1567,14 +1597,14 @@ export default function Home() {
             )}
 
             <section className="case-card settings-card">
-              <h2>常用用例类型</h2>
+              <h2>常用用例类型（展示配置，预留）</h2>
               <Select mode="multiple" value={COMMON_CASE_TYPES} options={CASE_TYPE_OPTIONS} maxTagCount="responsive" className="settings-full-control" />
-              <h2>默认优先级</h2>
+              <h2>默认优先级（展示配置，预留）</h2>
               <Select defaultValue="P1-Medium" options={[{ label: "P0-High", value: "P0-High" }, { label: "P1-Medium", value: "P1-Medium" }, { label: "P2-Low", value: "P2-Low" }]} className="settings-full-control" />
             </section>
 
             <section className="case-card settings-card prompt-settings-card">
-              <h2>提示词模板</h2>
+              <h2>提示词模板（展示配置，预留）</h2>
               <label>
                 规格解析提示词
                 <Input.TextArea autoSize={{ minRows: 5, maxRows: 10 }} defaultValue={SPEC_PARSE_PROMPT_TEMPLATE} />
@@ -1707,7 +1737,7 @@ export default function Home() {
         width={520}
         extra={
           <Space>
-            <Button onClick={() => message.info("AI优化测试点将在二期接入")}>AI优化测试点</Button>
+            <Button onClick={() => message.info("AI优化测试点将在二期接入")}>AI优化测试点（预留）</Button>
             <Button type="primary" onClick={saveTestPointDraft}>保存修改</Button>
           </Space>
         }

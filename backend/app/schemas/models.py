@@ -34,6 +34,20 @@ class FeishuParseRequest(BaseModel):
     url: str
 
 
+class LoginRequest(BaseModel):
+    password: str
+
+
+class LoginResponse(BaseModel):
+    token: str
+    expires_in: int
+
+
+class AuthStatusResponse(BaseModel):
+    enabled: bool
+    configured: bool
+
+
 class TreeNode(BaseModel):
     """四级测试点树节点：根→模块→子模块→场景→叶子「场景：预期」。"""
     id: str | None = None

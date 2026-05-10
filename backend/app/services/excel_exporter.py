@@ -49,6 +49,8 @@ TRIGGER_WORDS = [
 
 @dataclass
 class TestCase:
+    """后端导出用例行对象，字段顺序与 HEADERS 一一对应。"""
+
     module: str
     section: str
     folder: str
@@ -85,6 +87,7 @@ class TestCase:
 
 
 def flatten_tree_to_cases(tree_data: TreeNode) -> list[dict[str, str]]:
+    # 四级树叶子节点转用例行：路径提供模块/分组，叶子名称提供标题和预期。
     cases: list[dict[str, str]] = []
 
     def walk(node: TreeNode, path: list[str]) -> None:
@@ -182,6 +185,7 @@ def infer_preconditions(case: dict[str, str]) -> str:
 
 
 def infer_steps(case: dict[str, str]) -> str:
+    # 按关键词生成可执行步骤，避免导出只有测试点标题而不可落地。
     title = case.get("title", "")
     text = _case_text(case)
 
@@ -246,6 +250,7 @@ def infer_steps(case: dict[str, str]) -> str:
 
 
 def infer_expected_result(case: dict[str, str], steps: str) -> str:
+    # 预期结果尽量与触发步骤编号对应，便于测试人员逐步执行。
     raw_expected = case.get("expected_result", "").strip()
     title = case.get("title", "")
     if not raw_expected:
@@ -313,6 +318,7 @@ def infer_estimate(case: dict[str, str]) -> tuple[str, str]:
 
 
 def export_cases_to_excel(cases: list[dict[str, str]]) -> bytes:
+    # 统一 Excel 样式：冻结表头、自动换行、按内容估算行高。
     wb = Workbook()
     ws = wb.active
     ws.title = "Sheet1"
